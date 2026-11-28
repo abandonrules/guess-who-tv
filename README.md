@@ -81,7 +81,7 @@ Environment variables:
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `REDIS_URL` | No (strongly recommended on Vercel) | Shared room/photo storage across function instances. |
+| `REDIS_URL` or `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` | No (strongly recommended on Vercel) | Shared room/photo storage across function instances. The Vercel Upstash Marketplace integration injects the REST pair automatically. Leave **Custom Prefix** empty when connecting the resource so the variable names stay unchanged (`GW_`-prefixed variants are also accepted). |
 | `ROOM_TTL_SECONDS` | No (default 21600) | Room key lifetime, refreshed on every action. 6 hours by default. |
 | `PHOTO_TTL_SECONDS` | No (default 86400) | Photo key lifetime, refreshed on upload. 24 hours by default. |
 
@@ -100,6 +100,7 @@ api/
   _http.js      tiny req/res helpers
   game.js       GET = poll state (with `since` version), POST = actions
   photo.js      POST = upload compressed photo, GET = cached image bytes
+  health.js     GET = storage driver + a real Redis round trip
 server/dev.js   local API + static file server
 src/
   useGame.ts    polling + action client with optimistic state application
@@ -116,6 +117,9 @@ vercel.json     Vercel framework/duration config
 - `POST /api/game` with `{ code, token?, action, ... }`. Actions: `create`, `join`, `profile`,
   `start`, `reset`, `next`, `swipe` (`cardId`, `keep`), `guess` (`cardId`).
 - `POST /api/photo` `{ dataUrl }` → `{ id }`. `GET /api/photo?id=…` → JPEG bytes.
+- `GET /api/health` → `{ ok, storage, driver, source, latencyMs }`. `storage` is `redis` or
+  `memory`; `ok: false` means the credentials were present but the round trip failed. This is
+  the quickest way to confirm the Vercel integration is actually wired up after a deploy.
 
 `state.players[].eliminated` and `state.players[].guess` are public board marks. The secret
 assignment lives only in `room.secrets` on the server and is never serialised.
@@ -133,4 +137,5 @@ assignment lives only in `room.secrets` on the server and is never serialised.
 ## Tests
 
 `npm test` covers derangement (nobody gets their own card), secret leakage in public state,
-wrong/correct guesses, scoring, turn order, swipe undo, token reconnect and key expiry.
+wrong/correct guesses, scoring, turn order, swipe undo, token reconnect, key expiry and the
+health endpoint.

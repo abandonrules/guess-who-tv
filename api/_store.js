@@ -1,8 +1,9 @@
 import Redis from 'ioredis';
+import { Redis as UpstashRedis } from '@upstash/redis';
 
 // Storage adapter: an in-process Map for local dev (and single-instance deploys),
-// or Redis when REDIS_URL is set (Vercel Marketplace Redis). All room state lives
-// here so serverless function instances can be stateless.
+// or Redis when credentials are present. All room state lives here so serverless
+// function instances can be stateless.
 //
 // Keys expire so a long-lived deployment stays well inside a small Redis dataset.
 // Every write refreshes the TTL, so an active game is never evicted mid-play.
@@ -15,19 +16,41 @@ function ttl(name, fallback) {
 const ROOM_TTL = ttl('ROOM_TTL_SECONDS', 6 * 60 * 60);
 const PHOTO_TTL = ttl('PHOTO_TTL_SECONDS', 24 * 60 * 60);
 
-let redis = null;
-if (process.env.REDIS_URL) {
-  redis = new Redis(process.env.REDIS_URL, {
-    lazyConnect: true,
-    maxRetriesPerRequest: 2,
-    enableOfflineQueue: true,
-  });
+const firstEnv = (...names) => names.map((name) => process.env[name]).find(Boolean) ?? null;
+
+// Vercel's Upstash Marketplace integration injects the UPSTASH_REDIS_REST_* pair.
+// Other Redis integrations inject REDIS_URL. The GW_ variants are a convenience
+// for anyone who set a "Custom Prefix" of GW when connecting the resource.
+const restUrl = firstEnv('UPSTASH_REDIS_REST_URL', 'GW_UPSTASH_REDIS_REST_URL');
+const restToken = firstEnv('UPSTASH_REDIS_REST_TOKEN', 'GW_UPSTASH_REDIS_REST_TOKEN');
+const tcpUrl = firstEnv('REDIS_URL', 'GW_REDIS_URL');
+
+let client = null;
+if (restUrl && restToken) {
+  client = {
+    driver: 'upstash-rest',
+    source: 'UPSTASH_REDIS_REST_*',
+    instance: new UpstashRedis({ url: restUrl, token: restToken }),
+  };
+} else if (tcpUrl) {
+  client = {
+    driver: 'ioredis',
+    source: 'REDIS_URL',
+    instance: new Redis(tcpUrl, { lazyConnect: true, maxRetriesPerRequest: 2, enableOfflineQueue: true }),
+  };
 }
 
+export const storageInfo = {
+  storage: client ? 'redis' : 'memory',
+  driver: client?.driver ?? 'memory',
+  source: client?.source ?? 'none',
+};
+
 async function storeGet(key) {
-  if (redis) {
-    if (redis.status === 'wait') await redis.connect();
-    return await redis.get(key);
+  if (client?.driver === 'upstash-rest') return await client.instance.get(key);
+  if (client?.driver === 'ioredis') {
+    if (client.instance.status === 'wait') await client.instance.connect();
+    return await client.instance.get(key);
   }
   const entry = memory.get(key);
   if (!entry) return null;
@@ -39,9 +62,13 @@ async function storeGet(key) {
 }
 
 async function storeSet(key, value, seconds) {
-  if (redis) {
-    if (redis.status === 'wait') await redis.connect();
-    await redis.set(key, value, 'EX', seconds);
+  if (client?.driver === 'upstash-rest') {
+    await client.instance.set(key, value, { ex: seconds });
+    return;
+  }
+  if (client?.driver === 'ioredis') {
+    if (client.instance.status === 'wait') await client.instance.connect();
+    await client.instance.set(key, value, 'EX', seconds);
     return;
   }
   memory.set(key, { value, expiresAt: Date.now() + seconds * 1000 });
@@ -65,4 +92,11 @@ export async function readPhoto(id) {
 
 export async function writePhoto(id, dataUrl) {
   await storeSet(photoKey(id), dataUrl, PHOTO_TTL);
+}
+
+// Used by /api/health: a real round trip, not just the presence of env vars.
+export async function probe() {
+  const key = 'gw:health:probe';
+  await storeSet(key, 'ok', 10);
+  return (await storeGet(key)) === 'ok';
 }

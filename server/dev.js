@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import gameHandler from '../api/game.js';
 import photoHandler from '../api/photo.js';
+import healthHandler from '../api/health.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -39,6 +40,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (pathname === '/api/game') return await gameHandler(req, res);
     if (pathname === '/api/photo') return await photoHandler(req, res);
+    if (pathname === '/api/health') return await healthHandler(req, res);
     if (pathname === '/health') {
       res.statusCode = 200;
       res.setHeader('Content-Type', 'application/json');

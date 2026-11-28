@@ -51,6 +51,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .fineprint { color: #7c88a8; font-size: .78rem; line-height: 1.5; }
 .form-error { color: #ffc2cf; background: rgba(255, 92, 124, .12); border: 1px solid rgba(255, 92, 124, .35); padding: 10px 12px; border-radius: 10px; font-size: .88rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.version-badge { position: fixed; right: 8px; bottom: 6px; z-index: 100; pointer-events: none; font-size: .62rem; letter-spacing: .04em; color: rgba(200, 212, 240, .65); background: rgba(8, 12, 24, .72); border: 1px solid rgba(255,255,255,.08); border-radius: 6px; padding: 3px 7px; }
 
 .banner { border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; font-weight: 600; }
 .banner-error { background: rgba(255, 92, 124, .16); border: 1px solid rgba(255, 92, 124, .4); }
@@ -164,6 +165,13 @@ html[data-view="phone"] body { background: radial-gradient(700px 500px at 50% 0%
 .join-panel h1, .waiting-panel h1, .phone-header h1 { font-size: 2.1rem; margin: 0; letter-spacing: -.03em; }
 .join-panel .avatar, .waiting-panel > .avatar { align-self: center; }
 .field-label { font-size: .82rem; color: var(--muted); margin: 0; }
+.photo-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px; }
+.photo-choice { position: relative; background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 6px; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.photo-choice img, .photo-choice > span:first-child { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 9px; display: grid; place-items: center; font-size: 1.6rem; font-weight: 800; background: var(--panel-soft); }
+.photo-choice small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .68rem; }
+.photo-choice.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,204,77,.2); }
+.photo-choice:disabled { opacity: .35; }
+.photo-choice .taken { position: absolute; top: 10px; font-size: .55rem; font-weight: 900; letter-spacing: .08em; background: #b32157; color: #fff; padding: 2px 5px; border-radius: 5px; transform: rotate(-8deg); }
 .photo-input { display: flex; gap: 14px; align-items: center; }
 .photo-preview { width: 92px; height: 92px; border-radius: 18px; overflow: hidden; background: var(--panel-soft); border: 1px solid var(--line); flex: none; display: grid; place-items: center; }
 .photo-preview img { width: 100%; height: 100%; object-fit: cover; }

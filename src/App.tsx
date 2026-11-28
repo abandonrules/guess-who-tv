@@ -3,6 +3,7 @@ import { Landing } from './views/Landing';
 import { TvView } from './views/TvView';
 import { PhoneView } from './views/PhoneView';
 import { AdminView } from './views/AdminView';
+import { VersionBadge } from './components/VersionBadge';
 
 function params() {
   return new URLSearchParams(window.location.search);
@@ -18,8 +19,16 @@ export default function App() {
       view === 'tv' ? 'tv' : view === 'phone' ? 'phone' : view === 'admin' ? 'admin' : 'landing';
   }, [view]);
 
-  if (view === 'admin') return <AdminView />;
-  if (view === 'tv') return <TvView roomCode={room} />;
-  if (room) return <PhoneView code={room} />;
-  return <Landing />;
+  let screen;
+  if (view === 'admin') screen = <AdminView />;
+  else if (view === 'tv') screen = <TvView roomCode={room} />;
+  else if (room) screen = <PhoneView code={room} />;
+  else screen = <Landing />;
+
+  return (
+    <>
+      {screen}
+      <VersionBadge />
+    </>
+  );
 }

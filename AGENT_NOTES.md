@@ -62,6 +62,25 @@ constraint.
   this by allowing decoys to be secret — nobody in the room would know the answer, so the social
   question loop breaks.
 
+### Join-time character picker
+
+- `GET /api/gallery?code=…` is public and returns enabled library characters with a `claimed`
+  flag plus a list of already-joined players' photos. The phone polls it every 2 s while on the
+  join screen so newly claimed cards disappear.
+- `join` accepts `characterId`: the player's `name` becomes the character's name (person or
+  animal) for the public board, while the human name is kept as `humanName` and returned only as
+  `youName` in that player's own responses. `characterDescription` is also stored for the card
+  tooltip.
+- Claimed characters are excluded from decoys at `start`/`reset`; unclaimed ones remain as
+  decoys. Do not let a claimed card also be a decoy — that would put the same image on the board
+  twice.
+
+### Version badge
+
+`vite.config.ts` injects `__APP_VERSION__` (from `npm_package_version`) and `__GIT_HASH__`
+(`VERCEL_GIT_COMMIT_SHA` on Vercel, otherwise `git rev-parse --short HEAD`). `App.tsx` renders a
+fixed `VersionBadge` on every view so a deployed build can be identified at a glance.
+
 ### Admin
 
 - `ADMIN_PASSWORD` is checked with `crypto.timingSafeEqual` in `api/_auth.js`; missing variable →
@@ -133,7 +152,8 @@ Deployed checks:
 | Admin validation / character schema | `api/admin.js`, `src/types.ts` |
 | Cartoon look | `src/cartoon.ts` |
 | TV board and header QR | `src/views/TvView.tsx`, `src/board.ts` |
-| Phone swipe/turn flow | `src/views/PhoneView.tsx` |
+| Phone swipe/turn flow and join picker | `src/views/PhoneView.tsx` |
+| Version/git badge | `vite.config.ts`, `src/components/VersionBadge.tsx` |
 | Polling cadence / error handling | `src/useGame.ts` |
 | Routes, function timeouts | `vercel.json`, `server/dev.js`, `src/App.tsx` |
 

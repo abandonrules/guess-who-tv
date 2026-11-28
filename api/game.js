@@ -19,6 +19,7 @@ function response(room, player) {
     version: room.version,
     state: publicState(room),
     you: player?.id ?? null,
+    youName: player?.humanName ?? player?.name ?? null,
     result: player?.result ?? null,
   };
 }
@@ -65,7 +66,25 @@ export default async function handler(req, res) {
     }
 
     if (action === 'join') {
-      const joined = addPlayer(room, body.name, body.photoId);
+      let characterId = null;
+      let photoId = body.photoId;
+      let displayName = String(body.name ?? '').trim().slice(0, 24);
+      let humanName = null;
+      let characterDescription = null;
+      if (body.characterId) {
+        const library = await readCharacters();
+        const character = library.find((card) => card.id === body.characterId);
+        if (!character || character.active === false) throw new GameError('That character is not available.');
+        if (room.players.some((p) => p.characterId === character.id)) {
+          throw new GameError('Someone already picked that character.');
+        }
+        characterId = character.id;
+        photoId = character.photoId;
+        characterDescription = character.description;
+        humanName = displayName;
+        displayName = character.name;
+      }
+      const joined = addPlayer(room, displayName, photoId, characterId, humanName, characterDescription);
       room.version += 1;
       await writeRoom(room);
       return sendJson(res, 200, { ...response(room, joined), token: joined.token, playerId: joined.id });
@@ -75,7 +94,10 @@ export default async function handler(req, res) {
       if (!player) throw new GameError('Join the room first.');
       updateProfile(room, player, body.name, body.photoId);
     } else if (action === 'start' || action === 'reset') {
-      const characters = (await readCharacters()).filter((card) => card.active !== false);
+      const claimed = new Set(room.players.map((p) => p.characterId).filter(Boolean));
+      const characters = (await readCharacters()).filter(
+        (card) => card.active !== false && !claimed.has(card.id),
+      );
       startRound(room, action === 'reset' && room.phase !== 'lobby', characters);
     } else if (action === 'next') {
       nextTurn(room);

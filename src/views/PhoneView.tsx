@@ -4,7 +4,7 @@ import { useGame } from '../useGame';
 import { Avatar } from '../components/Avatar';
 import { PhotoInput } from '../components/PhotoInput';
 import { boardCards, isFound, isOut, type BoardCard } from '../board';
-import type { GameResponse, PublicPlayer, RoomState } from '../types';
+import { photoUrl, type GameResponse, type Gallery, type PublicPlayer, type RoomState } from '../types';
 
 type Post = (action: string, payload?: Record<string, unknown>) => Promise<GameResponse>;
 
@@ -179,7 +179,29 @@ export function PhoneView({ code }: { code: string }) {
   const [photoId, setPhotoId] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
-  const { state, you, result, error, online, post } = useGame(code, token);
+  const [gallery, setGallery] = useState<Gallery | null>(null);
+  const [selectedCharacterId, setSelectedCharacterId] = useState<string | null>(null);
+  const [useUpload, setUseUpload] = useState(false);
+  const { state, you, youName, result, error, online, post } = useGame(code, token);
+
+  useEffect(() => {
+    if (token) return;
+    let alive = true;
+    const load = async () => {
+      try {
+        const res = await fetch(`/api/gallery?code=${encodeURIComponent(code)}`, { cache: 'no-store' });
+        if (res.ok && alive) setGallery(await res.json());
+      } catch {
+        // Keep the last gallery and try again on the next tick.
+      }
+    };
+    void load();
+    const timer = window.setInterval(load, 2000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [code, token]);
 
   useEffect(() => {
     if (token && state && !you) {
@@ -191,7 +213,11 @@ export function PhoneView({ code }: { code: string }) {
   const join = async () => {
     setJoining(true);
     try {
-      const data = await post('join', { name, photoId });
+      const data = await post('join', {
+        name,
+        photoId: selectedCharacterId ? undefined : photoId,
+        characterId: selectedCharacterId ?? undefined,
+      });
       if (data.token) {
         localStorage.setItem(storageKey(code), data.token);
         setToken(data.token);
@@ -215,7 +241,7 @@ export function PhoneView({ code }: { code: string }) {
       <section className="join-panel">
         <p className="eyebrow">Room {code}</p>
         <h1>Join the game</h1>
-        <p className="hint-text">Add your name and the photo that will represent you on the TV.</p>
+        <p className="hint-text">Add your name, then pick the person or animal that will represent you on the TV.</p>
         <label className="field-label" htmlFor="player-name">Your name</label>
         <input
           id="player-name"
@@ -225,15 +251,57 @@ export function PhoneView({ code }: { code: string }) {
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <p className="field-label">Your photo</p>
-        <PhotoInput
-          preview={preview}
-          onUploaded={(id, url) => {
-            setPhotoId(id);
-            setPreview(url);
-          }}
-        />
-        <button className="btn btn-primary btn-xl" disabled={joining || !name.trim()} onClick={() => void join()}>
+        <p className="field-label">Pick your photo</p>
+        {gallery && gallery.characters.length > 0 ? (
+          <div className="photo-picker">
+            {gallery.characters.map((character) => {
+              const url = photoUrl(character.photoId);
+              return (
+                <button
+                  key={character.id}
+                  className={`photo-choice ${selectedCharacterId === character.id ? 'selected' : ''}`}
+                  disabled={character.claimed}
+                  title={character.description}
+                  onClick={() => {
+                    setSelectedCharacterId(character.id);
+                    setPhotoId(character.photoId);
+                    setPreview(url);
+                  }}
+                >
+                  {url ? <img src={url} alt={character.name} /> : <span>{character.name.slice(0, 1).toUpperCase()}</span>}
+                  <small>{character.name}</small>
+                  {character.claimed && <span className="taken">TAKEN</span>}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="fineprint">No library photos yet — upload your own below.</p>
+        )}
+        {gallery && gallery.characters.length > 0 && (
+          <button className="btn btn-ghost btn-small" onClick={() => setUseUpload((value) => !value)}>
+            {useUpload ? '← Back to library' : 'Upload my own instead'}
+          </button>
+        )}
+        {(useUpload || !gallery?.characters.length) && (
+          <PhotoInput
+            preview={preview}
+            onUploaded={(id, url) => {
+              setSelectedCharacterId(null);
+              setPhotoId(id);
+              setPreview(url);
+            }}
+          />
+        )}
+        {selectedCharacterId && (
+          <p className="fineprint">
+            On the TV you'll be <strong>{gallery?.characters.find((c) => c.id === selectedCharacterId)?.name}</strong>.
+          </p>
+        )}
+        {gallery && gallery.takenPhotos.length > 0 && (
+          <p className="fineprint">Already chosen: {gallery.takenPhotos.map((p) => p.name).join(', ')}</p>
+        )}
+        <button className="btn btn-primary btn-xl" disabled={joining || !name.trim() || !photoId} onClick={() => void join()}>
           {joining ? 'Joining…' : 'Join game →'}
         </button>
         <p className="fineprint">Your photo is shared on the TV. Your secret role is never shown there.</p>
@@ -255,9 +323,11 @@ export function PhoneView({ code }: { code: string }) {
     return shell(
       <section className="waiting-panel">
         <p className="eyebrow">You're in!</p>
-        <h1>Hi {me.name} 👋</h1>
+        <h1>Hi {youName ?? me.name} 👋</h1>
         <Avatar player={me} size={88} />
-        <p className="hint-text">Waiting for the TV to start the game…</p>
+        <p className="hint-text">
+          {youName && youName !== me.name ? `You're playing as ${me.name}. ` : ''}Waiting for the TV to start…
+        </p>
         <div className="waiting-list">
           {state.players.map((player) => (
             <div key={player.id} className="waiting-row">

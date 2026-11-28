@@ -4,6 +4,8 @@ export interface PublicPlayer {
   id: string;
   name: string;
   photoId: string | null;
+  characterId?: string | null;
+  characterDescription?: string | null;
   score: number;
   eliminated: string[];
   guess: string | null;
@@ -34,12 +36,26 @@ export interface GameResponse {
   version: number;
   state?: RoomState;
   you?: string | null;
+  youName?: string | null;
   result?: 'correct' | 'wrong' | null;
   unchanged?: boolean;
   error?: string;
   token?: string;
   playerId?: string;
   code?: string;
+}
+
+export interface GalleryCharacter {
+  id: string;
+  name: string;
+  description: string;
+  photoId: string | null;
+  claimed: boolean;
+}
+
+export interface Gallery {
+  characters: GalleryCharacter[];
+  takenPhotos: { id: string; name: string; photoId: string | null }[];
 }
 
 export const photoUrl = (id: string | null): string | null =>

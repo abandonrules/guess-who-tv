@@ -25,7 +25,9 @@ A: Yes — Chromecast or AirPlay a browser tab. The laptop must stay awake for t
 
 **Q: How do guests join?**
 A: Either scan the big QR on the TV with a phone camera, or tap **Share link** on the TV to send
-the join URL by SMS/email/any messenger. Guests enter a name and choose or take a photo.
+the join URL by SMS/email/any messenger. Guests enter their name, then pick a person or animal
+from the shared photo library. Cards someone already picked show **TAKEN** and can't be chosen
+again; guests can also upload their own photo instead.
 
 **Q: Can someone join after the game has started?**
 A: No. Joining is only allowed in the lobby; a late arrival gets "This game has already started."
@@ -44,6 +46,10 @@ a unique id. Pick different names anyway so the group can ask clear questions.
 **Q: What exactly am I guessing?**
 A: You know who you are. The server secretly assigns you *another player's* card, and you have to
 work out which opponent you are by asking the group yes/no questions and eliminating photos.
+
+**Q: If I pick a library character, what name shows on the TV?**
+A: The character's name (person or animal), not your human name. Your human name stays on your
+own device. Unpicked library characters stay on the board as extra decoys.
 
 **Q: Why is my own card already greyed out on my turn?**
 A: You already know you are not yourself, so your own card starts eliminated. Every card you

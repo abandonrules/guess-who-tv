@@ -12,9 +12,10 @@ lock in a guess. Nothing private is shown on the TV.
 ## How it works
 
 1. **Set up.** On the TV open `/tv`. A 4-letter room code and a QR code appear. Players scan the
-   QR, enter their name and pick/take a photo. Each player's name + photo becomes a card on the
-   board. The **Share link** button copies/sends the same join URL for remote guests, and a small
-   QR stays in the TV header for the whole game so anyone can rejoin.
+   QR, enter their name, then pick a person or animal from the shared photo library (or upload
+   their own). The picked character becomes their on-screen identity; already-claimed cards are
+   disabled. The **Share link** button copies/sends the same join URL for remote guests, and a
+   small QR stays in the TV header for the whole game so anyone can rejoin.
 2. **Start.** The TV (or the first player, who becomes host) taps **Start game**.
 3. **The secret.** The server privately assigns every player *another player's* card. Nobody gets
    their own card. This assignment is never sent to the TV or to any other device.
@@ -37,10 +38,12 @@ Open `/?view=admin` (linked from the landing page) and enter the `ADMIN_PASSWORD
   library but not dealt into games.
 - **Background:** upload or remove the default background image shown behind the TV board.
 
-Admin characters are **extra decoy cards** added to the board alongside the player cards. They
-are never the secret answer, so guessing one always counts as wrong and eliminates it. They make
-the board bigger and the deductions harder. A new game (or **New round**) snapshots the enabled
-characters and the current background; mid-game admin edits do not disturb an active room.
+Admin characters are cards in the shared library. When a player picks one at join, that person
+or animal becomes their identity on the TV (their human name stays private to their own device)
+and the card is no longer a decoy. Library cards nobody picked remain as **extra decoy cards** on
+the board. Decoys are never the secret answer, so guessing one always counts as wrong and
+eliminates it. A new game (or **New round**) snapshots the enabled, unclaimed characters and the
+current background; mid-game admin edits do not disturb an active room.
 
 Admin writes require the `x-admin-password` header. Without `ADMIN_PASSWORD` set on the server,
 all admin endpoints return 501 and the UI tells you so.
@@ -111,6 +114,7 @@ api/
   game.js       GET = poll state (with `since` version), POST = game actions
   photo.js      POST = upload image, GET = cached bytes (admin assets need password)
   admin.js      character library + background CRUD
+  gallery.js    public lobby feed of library photos and claimed cards
   health.js     GET = storage driver + real Redis round trip
 server/dev.js   local API + static file server; redirects /tv
 src/
@@ -119,7 +123,7 @@ src/
   cartoon.ts    browser-side cartoon filter
   image.ts      image loading / square compression
   views/        TV, phone, landing, admin
-  components/   avatar, photo uploader, invite link
+  components/   avatar, photo uploader, invite link, version badge
 vercel.json     framework, /tv rewrite, function durations
 ```
 
@@ -128,11 +132,13 @@ vercel.json     framework, /tv rewrite, function durations
 - `GET /api/game?code=ABCD&since=12&token=<playerToken>` → `{ version, state, you, result }`
   or `{ version, unchanged: true }`. A 404 means the room expired.
 - `POST /api/game` `{ code, token?, action, ... }`: `create`, `join`, `profile`, `start`,
-  `reset`, `next`, `swipe` (`cardId`, `keep`), `guess` (`cardId`).
+  `reset`, `next`, `swipe` (`cardId`, `keep`), `guess` (`cardId`). `join` accepts `characterId`
+  to claim a library card as the player's identity.
 - `POST /api/photo` `{ dataUrl, kind? }` → `{ id }`. `kind: "asset"` requires admin auth.
   `GET /api/photo?id=…` → image bytes with immutable cache headers.
 - `GET|POST /api/admin` with `x-admin-password`: read library, `save-character`,
   `delete-character`, `toggle-character`, `set-background`.
+- `GET /api/gallery?code=…` → `{ characters, takenPhotos }` for the join screen.
 - `GET /api/health` → `{ ok, storage, driver, source, latencyMs }`.
 
 `state.players[].eliminated` and `state.players[].guess` are public board marks. The secret map

@@ -67,7 +67,7 @@ export function createRoom(code = newCode(), backgroundPhotoId = null) {
   };
 }
 
-export function addPlayer(room, name, photoId) {
+export function addPlayer(room, name, photoId, characterId = null, humanName = null, characterDescription = null) {
   if (room.phase !== 'lobby') throw new GameError('This game has already started.');
   const cleanName = String(name ?? '').trim().slice(0, MAX_NAME);
   if (!cleanName) throw new GameError('Please enter your name.');
@@ -76,6 +76,9 @@ export function addPlayer(room, name, photoId) {
     id: newId(),
     name: cleanName,
     photoId: typeof photoId === 'string' && photoId ? photoId : null,
+    characterId,
+    humanName,
+    characterDescription,
     token: newToken(),
     score: 0,
     eliminated: [],
@@ -203,6 +206,8 @@ export function publicState(room) {
       id: p.id,
       name: p.name,
       photoId: p.photoId,
+      characterId: p.characterId ?? null,
+      characterDescription: p.characterDescription ?? null,
       score: p.score,
       eliminated: [...p.eliminated],
       guess: p.guess,

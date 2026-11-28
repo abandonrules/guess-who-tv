@@ -4,6 +4,7 @@ import type { GameResponse, RoomState } from './types';
 export function useGame(code: string, token: string | null) {
   const [state, setState] = useState<RoomState | null>(null);
   const [you, setYou] = useState<string | null>(null);
+  const [youName, setYouName] = useState<string | null>(null);
   const [result, setResult] = useState<'correct' | 'wrong' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [online, setOnline] = useState(true);
@@ -14,6 +15,7 @@ export function useGame(code: string, token: string | null) {
     if (data.state) {
       setState(data.state);
       setYou(data.you ?? null);
+      setYouName(data.youName ?? null);
       setResult(data.result ?? null);
     }
   }, []);
@@ -22,6 +24,7 @@ export function useGame(code: string, token: string | null) {
     versionRef.current = 0;
     setState(null);
     setYou(null);
+    setYouName(null);
     setResult(null);
     if (!code) return;
 
@@ -79,6 +82,7 @@ export function useGame(code: string, token: string | null) {
   return {
     state,
     you,
+    youName,
     result,
     error,
     online,

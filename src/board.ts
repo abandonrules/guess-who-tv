@@ -16,7 +16,7 @@ export function boardCards(state: RoomState): BoardCard[] {
   return [
     ...state.players.map((player) => ({
       ...player,
-      description: `Player — ${player.name}`,
+      description: player.characterDescription ?? `Player — ${player.name}`,
       type: 'player' as const,
     })),
     ...state.characters.map((character: CharacterCard) => ({ ...character, type: 'character' as const })),

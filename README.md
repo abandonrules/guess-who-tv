@@ -58,12 +58,23 @@ The app is a Vite static build plus two Node serverless functions (`api/game.js`
 `api/photo.js`). No WebSocket server, no sticky sessions, no long-lived connections — clients
 poll for state, which works with Vercel Functions.
 
-1. Import the repository into the `abandonrules` Vercel team. Vercel detects Vite; `vercel.json`
-   sets the build command, output directory and function durations.
+1. Import `https://github.com/abandonrules/guess-who-tv` into the `abandonrules` Vercel team,
+   or from a terminal:
+
+   ```bash
+   cd guess-who-tv
+   npx vercel login      # log in as the abandonrules account
+   npx vercel link       # link to the abandonrules team and this project
+   npx vercel --prod
+   ```
+
+   Vercel detects Vite; `vercel.json` sets the build command, output directory and function
+   durations.
 2. **Recommended:** add a Redis store from the Vercel Marketplace and connect it to the
-   project. This injects `REDIS_URL` into the function environment and makes room state shared
-   across function instances. Without it, state lives in each function instance's memory, which
-   only works reliably while a single instance serves the game.
+   project (`vercel integration add upstash/upstash-kv` from the linked project). This injects
+   `REDIS_URL` into the function environment and makes room state shared across function
+   instances. Without it, state lives in each function instance's memory, which only works
+   reliably while a single instance serves the game.
 3. Deploy. Open the deployment URL on the TV and scan the QR code.
 
 Environment variables:

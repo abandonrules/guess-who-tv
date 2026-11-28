@@ -155,18 +155,17 @@ function TurnView({
             <Avatar player={confirm} size={92} />
             <h3>{confirm.name}</h3>
             <p>If you're wrong, that card is ruled out and you keep your turn.</p>
-            <div className="modal-actions">
-              <button className="btn btn-ghost" onClick={() => setConfirm(null)}>Cancel</button>
-              <button
-                className="btn btn-primary"
-                onClick={() => {
-                  setConfirm(null);
-                  void post('guess', { cardId: confirm.id });
-                }}
-              >
-                Guess {confirm.name}
-              </button>
-            </div>
+            <button
+              className="guess-check"
+              aria-label={`Guess ${confirm.name}`}
+              onClick={() => {
+                setConfirm(null);
+                void post('guess', { cardId: confirm.id });
+              }}
+            >
+              ✓
+            </button>
+            <button className="btn btn-ghost btn-small" onClick={() => setConfirm(null)}>Cancel</button>
           </div>
         </div>
       )}

@@ -47,7 +47,8 @@ work out which opponent you are by asking the group yes/no questions and elimina
 
 **Q: Why is my own card already greyed out on my turn?**
 A: You already know you are not yourself, so your own card starts eliminated. Every card you
-swipe left is greyed out too — for everyone to see — but *why* you eliminated it stays private.
+swipe left gets a big pink X on the TV board — for everyone to see — but *why* you eliminated it
+stays private.
 
 **Q: What are the cards labelled "CARD"?**
 A: Admin-created characters. They are extra decoy cards on the board: they are never the secret

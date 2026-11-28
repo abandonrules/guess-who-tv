@@ -16,15 +16,17 @@ function BoardCardView({ card, active }: { card: BoardCard; active: PublicPlayer
       className={`tv-card ${out ? 'out' : ''} ${isGuess && !found ? 'guessing' : ''} ${found ? 'found' : ''} ${card.type === 'character' ? 'character' : ''}`}
       title={card.description}
     >
-      {url ? <img src={url} alt="" /> : <div className="tv-card-blank">{card.name.slice(0, 1).toUpperCase()}</div>}
-      <div className="tv-card-label">
+      <div className="tv-card-portrait">
+        {url ? <img src={url} alt="" /> : <div className="tv-card-blank">{card.name.slice(0, 1).toUpperCase()}</div>}
+        {card.type === 'character' && <span className="card-kind">CARD</span>}
+        {found && <span className="card-badge found">FOUND!</span>}
+        {isGuess && !found && <span className="card-badge guessing">?</span>}
+        {out && !isGuess && <span className="card-badge out">OUT</span>}
+      </div>
+      <div className="tv-card-caption">
         <strong>{card.name}</strong>
         {card.isHost && <span className="host-dot" title="Host">★</span>}
       </div>
-      {card.type === 'character' && <span className="card-kind">CARD</span>}
-      {found && <span className="card-badge found">FOUND!</span>}
-      {isGuess && !found && <span className="card-badge guessing">?</span>}
-      {out && !isGuess && <span className="card-badge out">OUT</span>}
     </div>
   );
 }
@@ -86,6 +88,7 @@ export function TvView({ roomCode }: { roomCode: string }) {
             <div className="phase-pill">
               {state.phase === 'lobby' ? 'Waiting for players' : state.phase === 'finished' ? 'Game over' : `Round ${state.round}`}
             </div>
+            <a className="tv-gear" href="/?view=admin" title="Character admin" aria-label="Character admin">⚙</a>
           </header>
 
           {state.phase === 'lobby' ? (
@@ -142,6 +145,7 @@ export function TvView({ roomCode }: { roomCode: string }) {
                       <strong>{active.name}'s turn</strong>
                       <span>Swipe on your device to rule cards out, then tap a card to guess.</span>
                     </div>
+                    <div className="turn-score"><small>SCORE</small> {active.score}</div>
                   </div>
                 )}
                 {state.phase === 'finished' && (

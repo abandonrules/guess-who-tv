@@ -82,9 +82,14 @@ Environment variables:
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `REDIS_URL` | No (strongly recommended on Vercel) | Shared room/photo storage across function instances. |
+| `ROOM_TTL_SECONDS` | No (default 21600) | Room key lifetime, refreshed on every action. 6 hours by default. |
+| `PHOTO_TTL_SECONDS` | No (default 86400) | Photo key lifetime, refreshed on upload. 24 hours by default. |
 
-Photos are compressed in the browser to a 360×360 JPEG before upload, stored as data URLs, and
-served from `/api/photo` with immutable cache headers so they are fetched once per device.
+Keys expire so the dataset stays bounded — a 30 MB Redis store holds hundreds of photo-heavy
+rooms at this rate. Photos are compressed in the browser to a 360×360 JPEG before upload, stored
+as data URLs, and served from `/api/photo` with immutable cache headers so they are fetched once
+per device. The ongoing cost is Redis *commands* (about one GET per second per connected device),
+not storage.
 
 ## Architecture
 
@@ -128,4 +133,4 @@ assignment lives only in `room.secrets` on the server and is never serialised.
 ## Tests
 
 `npm test` covers derangement (nobody gets their own card), secret leakage in public state,
-wrong/correct guesses, scoring, turn order, swipe undo and token reconnect.
+wrong/correct guesses, scoring, turn order, swipe undo, token reconnect and key expiry.

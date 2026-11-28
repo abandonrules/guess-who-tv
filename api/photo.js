@@ -1,0 +1,38 @@
+import { sendJson, readBody } from './_http.js';
+import { readPhoto, writePhoto } from './_store.js';
+import { newId } from './_lib.js';
+
+const MAX_DATA_URL = 600_000;
+
+export default async function handler(req, res) {
+  try {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+
+    if (req.method === 'GET') {
+      const id = String(url.searchParams.get('id') ?? '');
+      if (!id) return sendJson(res, 400, { error: 'Missing photo id.' });
+      const dataUrl = await readPhoto(id);
+      if (!dataUrl) return sendJson(res, 404, { error: 'Photo not found.' });
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      return res.end(Buffer.from(dataUrl.split(',')[1] ?? '', 'base64'));
+    }
+
+    if (req.method === 'POST') {
+      const body = await readBody(req);
+      const dataUrl = String(body.dataUrl ?? '');
+      if (!/^data:image\/(jpeg|png|webp);base64,/.test(dataUrl) || dataUrl.length > MAX_DATA_URL) {
+        return sendJson(res, 400, { error: 'Please use a small JPG, PNG or WebP photo.' });
+      }
+      const id = newId();
+      await writePhoto(id, dataUrl);
+      return sendJson(res, 200, { id });
+    }
+
+    return sendJson(res, 405, { error: 'Method not allowed.' });
+  } catch (error) {
+    console.error(error);
+    return sendJson(res, 500, { error: 'Photo upload failed.' });
+  }
+}

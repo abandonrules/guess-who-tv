@@ -1,0 +1,30 @@
+{
+  "name": "guess-who-tv",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A TV-and-phone party game: guess which opponent you secretly are.",
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "node --watch server/dev.js",
+    "dev:web": "vite",
+    "build": "tsc --noEmit && vite build",
+    "start": "NODE_ENV=production node server/dev.js",
+    "test": "node --test api/*.test.js"
+  },
+  "dependencies": {
+    "ioredis": "^5.7.0",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "concurrently": "^9.2.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}

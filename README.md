@@ -1,0 +1,120 @@
+# Guess Who — TV Party
+
+A "who am I?" party game played across a TV and a pile of phones/tablets. The TV shows the
+board; each player uses their own device to swipe through photos, eliminate candidates and
+lock in a guess. Nothing private is shown on the TV.
+
+Deploy target: **Vercel** (`https://vercel.com/abandonrules`).
+
+## How it works
+
+1. **Set up.** Open the app on the TV → **Open on TV**. A 4-letter room code and a QR code
+   appear. Players scan the QR code, enter their name and pick/take a photo. Every player's
+   name + photo becomes a card on the TV board.
+2. **Start.** The TV (or the first player, who becomes host) taps **Start game**.
+3. **The secret.** The server privately assigns every player *another player's* card. Nobody
+   gets their own card. This assignment is never sent to the TV and never shown to anyone
+   else — the server alone holds it.
+4. **Your turn.**
+   - On your device, swipe **left** on a photo to rule it out ("not me") or **right** to keep it.
+     You can also use the two buttons. The TV greys out every card you rule out.
+   - Ask the group yes/no questions out loud — they know who they are, so they can answer.
+   - Tap a small tile on your device (a smaller version of the TV board) and confirm to guess.
+5. **The guess.** If you're right, your device celebrates and the TV reveals the found card.
+   If you're wrong, that card is eliminated and your turn continues. Score = number of cards
+   still possible when you guessed correctly (fewer eliminations = higher score).
+6. **Next turn / new round.** Any device or the TV can advance. Highest score wins.
+
+The TV displays only the public board, room code, turn indicator, and how many cards are still
+possible for each player. It never displays a player's secret assignment or their private
+correct/wrong feedback.
+
+## Local development
+
+Requires Node.js 20+ (22 recommended).
+
+```bash
+npm install
+npm run dev
+```
+
+- Web app: http://localhost:5173
+- API: http://localhost:3001 (Vite proxies `/api` to it)
+
+Open `http://localhost:5173` on the "TV", then open the QR URL on a second device (or another
+browser window). Use your browser's device toolbar to emulate a phone.
+
+Production smoke test locally:
+
+```bash
+npm run build
+npm start          # serves dist/ and /api on :3001
+npm test
+```
+
+## Deploy to Vercel
+
+The app is a Vite static build plus two Node serverless functions (`api/game.js`,
+`api/photo.js`). No WebSocket server, no sticky sessions, no long-lived connections — clients
+poll for state, which works with Vercel Functions.
+
+1. Import the repository into the `abandonrules` Vercel team. Vercel detects Vite; `vercel.json`
+   sets the build command, output directory and function durations.
+2. **Recommended:** add a Redis store from the Vercel Marketplace and connect it to the
+   project. This injects `REDIS_URL` into the function environment and makes room state shared
+   across function instances. Without it, state lives in each function instance's memory, which
+   only works reliably while a single instance serves the game.
+3. Deploy. Open the deployment URL on the TV and scan the QR code.
+
+Environment variables:
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `REDIS_URL` | No (strongly recommended on Vercel) | Shared room/photo storage across function instances. |
+
+Photos are compressed in the browser to a 360×360 JPEG before upload, stored as data URLs, and
+served from `/api/photo` with immutable cache headers so they are fetched once per device.
+
+## Architecture
+
+```
+api/
+  _lib.js       pure game logic: room, deal/derangement, swipe, guess, scoring, public state
+  _store.js     storage adapter: in-memory Map, or Redis when REDIS_URL is set
+  _http.js      tiny req/res helpers
+  game.js       GET = poll state (with `since` version), POST = actions
+  photo.js      POST = upload compressed photo, GET = cached image bytes
+server/dev.js   local API + static file server
+src/
+  useGame.ts    polling + action client with optimistic state application
+  views/        TV board, phone flow, landing
+  components/   avatar and photo uploader
+vercel.json     Vercel framework/duration config
+```
+
+### API (same-origin, JSON)
+
+- `GET /api/game?code=ABCD&since=12&token=<playerToken>`
+  → `{ version, state, you, result }` or `{ version, unchanged: true }`.
+  `token` is optional (TV omits it). A 404 means the room expired.
+- `POST /api/game` with `{ code, token?, action, ... }`. Actions: `create`, `join`, `profile`,
+  `start`, `reset`, `next`, `swipe` (`cardId`, `keep`), `guess` (`cardId`).
+- `POST /api/photo` `{ dataUrl }` → `{ id }`. `GET /api/photo?id=…` → JPEG bytes.
+
+`state.players[].eliminated` and `state.players[].guess` are public board marks. The secret
+assignment lives only in `room.secrets` on the server and is never serialised.
+
+### Privacy & trust
+
+- The TV view never receives the secret map, so inspecting the TV's network traffic cannot
+  reveal who anyone is.
+- A player's correct/wrong result is returned only to that player's token.
+- This is a friendly party game: any joined device (or the TV) may call `start`, `next` and
+  `reset`. There is no password beyond the room code and per-player reconnect token.
+- Rooms are not garbage-collected automatically; add a TTL policy if you expect long-running
+  deployments with many rooms.
+
+## Tests
+
+`npm test` covers derangement (nobody gets their own card), secret leakage in public state,
+wrong/correct guesses, scoring, turn order, swipe undo and token reconnect.

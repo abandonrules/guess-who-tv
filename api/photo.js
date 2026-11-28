@@ -13,8 +13,9 @@ export default async function handler(req, res) {
       if (!id) return sendJson(res, 400, { error: 'Missing photo id.' });
       const dataUrl = await readPhoto(id);
       if (!dataUrl) return sendJson(res, 404, { error: 'Photo not found.' });
+      const mime = /^data:(image\/[a-z+]+);base64,/.exec(dataUrl)?.[1] ?? 'image/jpeg';
       res.statusCode = 200;
-      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Content-Type', mime);
       res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       return res.end(Buffer.from(dataUrl.split(',')[1] ?? '', 'base64'));
     }

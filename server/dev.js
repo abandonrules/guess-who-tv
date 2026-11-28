@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import gameHandler from '../api/game.js';
 import photoHandler from '../api/photo.js';
 import healthHandler from '../api/health.js';
+import adminHandler from '../api/admin.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -36,11 +37,20 @@ function serveStatic(req, res, pathname) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
+  const requestUrl = new URL(req.url ?? '/', 'http://localhost');
+  const pathname = requestUrl.pathname;
+  if (pathname === '/tv') {
+    requestUrl.pathname = '/';
+    requestUrl.searchParams.set('view', 'tv');
+    res.statusCode = 302;
+    res.setHeader('Location', `${requestUrl.pathname}${requestUrl.search}`);
+    return res.end();
+  }
   try {
     if (pathname === '/api/game') return await gameHandler(req, res);
     if (pathname === '/api/photo') return await photoHandler(req, res);
     if (pathname === '/api/health') return await healthHandler(req, res);
+    if (pathname === '/api/admin') return await adminHandler(req, res);
     if (pathname === '/health') {
       res.statusCode = 200;
       res.setHeader('Content-Type', 'application/json');

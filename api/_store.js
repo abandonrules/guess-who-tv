@@ -63,15 +63,16 @@ async function storeGet(key) {
 
 async function storeSet(key, value, seconds) {
   if (client?.driver === 'upstash-rest') {
-    await client.instance.set(key, value, { ex: seconds });
+    await client.instance.set(key, value, seconds ? { ex: seconds } : undefined);
     return;
   }
   if (client?.driver === 'ioredis') {
     if (client.instance.status === 'wait') await client.instance.connect();
-    await client.instance.set(key, value, 'EX', seconds);
+    if (seconds) await client.instance.set(key, value, 'EX', seconds);
+    else await client.instance.set(key, value);
     return;
   }
-  memory.set(key, { value, expiresAt: Date.now() + seconds * 1000 });
+  memory.set(key, { value, expiresAt: seconds ? Date.now() + seconds * 1000 : Infinity });
 }
 
 export const roomKey = (code) => `gw:room:${code}`;
@@ -90,8 +91,30 @@ export async function readPhoto(id) {
   return await storeGet(photoKey(id));
 }
 
-export async function writePhoto(id, dataUrl) {
-  await storeSet(photoKey(id), dataUrl, PHOTO_TTL);
+export async function writePhoto(id, dataUrl, seconds = PHOTO_TTL) {
+  await storeSet(photoKey(id), dataUrl, seconds);
+}
+
+// Admin content is persistent: no TTL, refreshed only when the admin edits it.
+const CHARACTERS_KEY = 'gw:characters';
+const SETTINGS_KEY = 'gw:settings';
+
+export async function readCharacters() {
+  const raw = await storeGet(CHARACTERS_KEY);
+  return raw ? JSON.parse(raw) : [];
+}
+
+export async function writeCharacters(characters) {
+  await storeSet(CHARACTERS_KEY, JSON.stringify(characters), 0);
+}
+
+export async function readSettings() {
+  const raw = await storeGet(SETTINGS_KEY);
+  return raw ? JSON.parse(raw) : { backgroundPhotoId: null };
+}
+
+export async function writeSettings(settings) {
+  await storeSet(SETTINGS_KEY, JSON.stringify(settings), 0);
 }
 
 // Used by /api/health: a real round trip, not just the presence of env vars.

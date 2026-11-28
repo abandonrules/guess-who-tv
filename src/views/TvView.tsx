@@ -2,24 +2,26 @@ import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useGame } from '../useGame';
 import { Avatar } from '../components/Avatar';
-import { photoUrl, type PublicPlayer, type RoomState } from '../types';
+import { InviteLink } from '../components/InviteLink';
+import { boardCards, isFound, isGuessed, isOut, remainingCount, type BoardCard } from '../board';
+import { photoUrl, type PublicPlayer } from '../types';
 
-function remaining(state: RoomState, player: PublicPlayer) {
-  return state.players.length - player.eliminated.length;
-}
-
-function PlayerCard({ player }: { player: PublicPlayer }) {
-  const out = player.eliminated.includes(player.id);
-  const isGuess = player.guess === player.id;
-  const found = player.solved && isGuess;
-  const url = photoUrl(player.photoId);
+function BoardCardView({ card, active }: { card: BoardCard; active: PublicPlayer }) {
+  const out = isOut(card, active);
+  const isGuess = isGuessed(card, active);
+  const found = isFound(card) && isGuess;
+  const url = photoUrl(card.photoId);
   return (
-    <div className={`tv-card ${out ? 'out' : ''} ${isGuess && !found ? 'guessing' : ''} ${found ? 'found' : ''}`}>
-      {url ? <img src={url} alt="" /> : <div className="tv-card-blank">{player.name.slice(0, 1).toUpperCase()}</div>}
+    <div
+      className={`tv-card ${out ? 'out' : ''} ${isGuess && !found ? 'guessing' : ''} ${found ? 'found' : ''} ${card.type === 'character' ? 'character' : ''}`}
+      title={card.description}
+    >
+      {url ? <img src={url} alt="" /> : <div className="tv-card-blank">{card.name.slice(0, 1).toUpperCase()}</div>}
       <div className="tv-card-label">
-        <strong>{player.name}</strong>
-        {player.isHost && <span className="host-dot" title="Host">★</span>}
+        <strong>{card.name}</strong>
+        {card.isHost && <span className="host-dot" title="Host">★</span>}
       </div>
+      {card.type === 'character' && <span className="card-kind">CARD</span>}
       {found && <span className="card-badge found">FOUND!</span>}
       {isGuess && !found && <span className="card-badge guessing">?</span>}
       {out && !isGuess && <span className="card-badge out">OUT</span>}
@@ -44,7 +46,7 @@ export function TvView({ roomCode }: { roomCode: string }) {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error ?? 'Could not create a room.');
-        window.history.replaceState(null, '', `/?view=tv&room=${data.code}`);
+        window.history.replaceState(null, '', `/tv?room=${data.code}`);
         setCode(data.code);
       } catch {
         creating.current = false;
@@ -55,9 +57,21 @@ export function TvView({ roomCode }: { roomCode: string }) {
   const active = state?.players[state.activeIndex] ?? null;
   const winner = state?.players.find((p) => p.id === state.winnerId) ?? null;
   const joinUrl = `${window.location.origin}/?room=${code}`;
+  const backgroundUrl = photoUrl(state?.backgroundPhotoId ?? null);
 
   return (
-    <main className="tv-screen">
+    <main
+      className="tv-screen"
+      style={
+        backgroundUrl
+          ? {
+              backgroundImage: `linear-gradient(rgba(7, 11, 22, .86), rgba(7, 11, 22, .93)), url(${backgroundUrl})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }
+          : undefined
+      }
+    >
       {error && <div className="banner banner-error">{error}</div>}
       {!code || !state ? (
         <div className="tv-loading">Setting up the TV…</div>
@@ -66,6 +80,9 @@ export function TvView({ roomCode }: { roomCode: string }) {
           <header className="tv-header">
             <div className="brand">GUESS<span>WHO?</span></div>
             <div className="room-pill">ROOM <strong>{state.code}</strong></div>
+            <div className="header-qr" title="Scan to join or rejoin this room">
+              <QRCodeSVG value={joinUrl} size={64} level="M" bgColor="#ffffff" fgColor="#10162c" />
+            </div>
             <div className="phase-pill">
               {state.phase === 'lobby' ? 'Waiting for players' : state.phase === 'finished' ? 'Game over' : `Round ${state.round}`}
             </div>
@@ -80,6 +97,7 @@ export function TvView({ roomCode }: { roomCode: string }) {
                 </div>
                 <p>Open your camera, scan, and add your name + photo.</p>
                 <div className="big-code">{state.code}</div>
+                <InviteLink code={state.code} />
               </div>
               <div className="lobby-players">
                 <h2>Players <span>{state.players.length}/20</span></h2>
@@ -111,7 +129,7 @@ export function TvView({ roomCode }: { roomCode: string }) {
                   >
                     <Avatar player={player} size={34} />
                     <span className="score-name">{player.name}</span>
-                    <span className="score-count">{remaining(state, player)} left</span>
+                    <span className="score-count">{remainingCount(state, player)} left</span>
                   </div>
                 ))}
               </section>
@@ -133,9 +151,10 @@ export function TvView({ roomCode }: { roomCode: string }) {
                   </div>
                 )}
                 <div className="card-grid">
-                  {state.players.map((player) => (
-                    <PlayerCard key={player.id} player={player} />
-                  ))}
+                  {active &&
+                    boardCards(state).map((card) => (
+                      <BoardCardView key={card.id} card={card} active={active} />
+                    ))}
                 </div>
               </section>
 

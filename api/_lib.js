@@ -50,7 +50,7 @@ function derangement(ids) {
   return Object.fromEntries(ids.map((id, i) => [id, cyclic[i]]));
 }
 
-export function createRoom(code = newCode()) {
+export function createRoom(code = newCode(), backgroundPhotoId = null) {
   return {
     code,
     version: 1,
@@ -60,6 +60,8 @@ export function createRoom(code = newCode()) {
     winnerId: null,
     hostId: null,
     players: [],
+    characters: [],
+    backgroundPhotoId,
     secrets: {},
     createdAt: Date.now(),
   };
@@ -99,12 +101,18 @@ export function updateProfile(room, player, name, photoId) {
   if (typeof photoId === 'string' && photoId) player.photoId = photoId;
 }
 
-export function startRound(room, isReset = false) {
+export function startRound(room, isReset = false, characters = []) {
   if (room.players.length < 2) throw new GameError('At least 2 players are needed.');
   room.round = isReset ? room.round + 1 : 1;
   room.phase = 'playing';
   room.winnerId = null;
   room.activeIndex = 0;
+  room.characters = characters.map((card) => ({
+    id: card.id,
+    name: card.name,
+    description: card.description,
+    photoId: card.photoId,
+  }));
   for (const player of room.players) {
     player.score = 0;
     player.eliminated = [player.id]; // you already know you are not yourself
@@ -126,9 +134,13 @@ function assertActive(room, player) {
   if (player.solved) throw new GameError('You already found your answer.');
 }
 
+function cardExists(room, cardId) {
+  return room.players.some((p) => p.id === cardId) || room.characters.some((c) => c.id === cardId);
+}
+
 export function swipe(room, player, cardId, keep) {
   assertActive(room, player);
-  if (!room.players.some((p) => p.id === cardId)) throw new GameError('Unknown card.');
+  if (!cardExists(room, cardId)) throw new GameError('Unknown card.');
   const index = player.eliminated.indexOf(cardId);
   if (!keep && index === -1) player.eliminated.push(cardId);
   if (keep && index !== -1) player.eliminated.splice(index, 1);
@@ -143,14 +155,15 @@ function finishIfComplete(room) {
 
 export function guess(room, player, cardId) {
   assertActive(room, player);
-  if (!room.players.some((p) => p.id === cardId)) throw new GameError('Unknown card.');
+  if (!cardExists(room, cardId)) throw new GameError('Unknown card.');
   if (cardId === player.id) throw new GameError("That's your own card!");
 
   if (cardId === room.secrets[player.id]) {
     player.solved = true;
     player.guess = cardId;
     player.result = 'correct';
-    player.score = Math.max(1, room.players.length - player.eliminated.length);
+    const boardSize = room.players.length + room.characters.length;
+    player.score = Math.max(1, boardSize - player.eliminated.length);
   } else {
     player.guess = null;
     player.result = 'wrong';
@@ -184,6 +197,8 @@ export function publicState(room) {
     round: room.round,
     activeIndex: room.activeIndex,
     winnerId: room.winnerId,
+    backgroundPhotoId: room.backgroundPhotoId,
+    characters: room.characters.map((card) => ({ ...card })),
     players: room.players.map((p) => ({
       id: p.id,
       name: p.name,

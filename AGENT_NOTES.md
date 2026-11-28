@@ -1,0 +1,149 @@
+# Agent notes — Guess Who TV Party
+
+Working notes for whoever picks this up next. User-level questions belong in `FAQ.md`; setup and
+API reference belong in `README.md`. This file records *why* things are built this way, what was
+deliberately left out, and how to verify changes.
+
+## Current state
+
+- Repo: `abandonrules/guess-who-tv`, default branch `main`.
+- Production: `https://guesswho.abandonrules.com` (Vercel team `abandonrules`).
+- TV short URL: `/tv` (rewritten by `vercel.json` to `/?view=tv`).
+- Redis database: `AbandonRules-GW`. Last verified: `GET /api/health` → `ok: true`,
+  `storage: "redis"`, `driver: "ioredis"`, `source: "REDIS_URL"`.
+- Admin password is supplied as `ADMIN_PASSWORD` in the Vercel Production environment. It is not
+  in the repo and must never be committed.
+- `npm test` (15 tests) and `npm run build` were green at the time of writing.
+
+## Design decisions
+
+### Polling instead of WebSockets
+
+Vercel now supports WebSockets, but a connection is pinned to one function instance, new
+connections may land on a different instance, and connections close at max duration (300s on
+Hobby). A socket game would lose room state on reconnect. The app therefore uses short polling:
+
+- `GET /api/game?code=…&since=<version>` returns `{ unchanged: true }` unless state changed.
+- Every mutation increments `room.version`; clients apply POST responses immediately and poll
+  every 900 ms for other devices' changes.
+- No sticky sessions, no reconnection logic needed in the client beyond retrying fetches.
+
+If you switch back to sockets, you need shared pub/sub and durable state anyway — polling is the
+simplest thing that works on this host.
+
+### Storage adapter
+
+`api/_store.js` picks one of three backends at module load:
+
+| Credentials | Driver |
+| --- | --- |
+| `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` | `@upstash/redis` REST |
+| `REDIS_URL` | `ioredis` (TCP/TLS) |
+| neither | in-process `Map` (local dev, single-instance only) |
+
+`GW_`-prefixed variants are accepted in case the Marketplace "Custom Prefix" was set to `GW`.
+Do not set a custom prefix otherwise — it renames the injected variables and the standard names
+stop matching. The health endpoint reports which driver was chosen without exposing credentials.
+
+Rooms and photos have TTLs (6 h / 24 h, refreshed on write); admin characters, settings and their
+images are persistent (assets use a 1-year TTL). This keeps a 30 MB dataset bounded: a photo is
+~25–70 KB, a full 20-player room JSON ~15–25 KB. Command volume, not bytes, is the free-tier
+constraint.
+
+### Secret handling
+
+- Each player is assigned another player's card via a derangement loop with a cyclic fallback, so
+  nobody draws themselves. The map lives only in `room.secrets` and is never serialised.
+- `publicState()` emits `players[].eliminated` and `players[].guess` as public board marks, plus
+  `characters` (id/name/description/photoId). No `secrets`, tokens or per-player results.
+- Wrong/correct results are sent only in the POST response / poll for that player's token.
+- Admin characters are **decoys**: `cardExists()` accepts them for swipe/guess, but `guess()` only
+  matches a player id. Guessing a decoy always returns `wrong` and eliminates it. Do not "fix"
+  this by allowing decoys to be secret — nobody in the room would know the answer, so the social
+  question loop breaks.
+
+### Admin
+
+- `ADMIN_PASSWORD` is checked with `crypto.timingSafeEqual` in `api/_auth.js`; missing variable →
+  501, wrong value → 401. The UI keeps the password in `sessionStorage` and sends it as
+  `x-admin-password` on every admin/asset request.
+- Character images are stylised **in the browser** (`src/cartoon.ts`): centre crop, 3×3 smoothing,
+  Sobel edges, 6-level colour posterisation, dark ink on strong edges. One fixed pipeline gives
+  every character the same style and keeps native image libraries out of Vercel functions.
+- Admin uploads use `kind: "asset"` on `/api/photo`, which both requires the password and extends
+  the TTL. Player uploads use the short TTL.
+- Rooms snapshot enabled characters and the background at `start`/`reset`; mid-game admin edits
+  cannot change an active board. Background changes therefore apply to the next game.
+
+### Navigation and rejoining
+
+- `/tv` → Vercel rewrite to `/?view=tv`; `server/dev.js` 302s the same way; `App.tsx` also treats
+  `pathname === "/tv"` as the TV view as a fallback on other hosts.
+- The TV creates a room when no `room` query is present and rewrites its address to `/tv?room=XXXX`.
+- The lobby has a large QR, a 4-letter code and a **Share link** button (Web Share API, clipboard
+  fallback, then select-and-copy fallback). A small QR remains in the TV header during play and
+  at game over so a player who refreshes or switches device can rejoin the same room.
+- Rejoin works via `localStorage["gw:<roomCode>"]` holding the player token; the token maps to a
+  seat server-side. A fresh device/name creates a new seat — there is intentionally no name
+  deduplication.
+
+## Deliberate non-features / known limits
+
+- No late joins once `phase !== "lobby"`, no kick, no host-only control of `start`/`next`/`reset`.
+- Room codes are 4 characters from an unambiguous alphabet with a 6-attempt collision retry.
+- No rate limiting or request signing beyond the room code and player tokens.
+- Photos are stored as base64 data URLs in Redis rather than object storage; fine at this scale.
+- The cartoon filter is client-side only, so non-browser API clients upload unfiltered images.
+- "Connected" presence is not tracked; a stale seat simply stays on the board.
+- Admin content has no revision history and no undo; deletes are immediate.
+
+## Verification recipes
+
+```bash
+cd ~/guess-who-tv
+npm test                                  # 15 tests: logic, TTLs, admin auth/CRUD, health
+npm run build                             # tsc --noEmit + vite build
+ADMIN_PASSWORD=localpass npm run dev      # web :5173, API :3001
+curl -s localhost:3001/api/health         # expect storage:"memory" locally
+```
+
+Manual API smoke (no UI):
+
+1. `POST /api/game {action:"create"}` → code.
+2. `POST /api/game {action:"join", code, name}` × 3 → tokens.
+3. `POST /api/photo {dataUrl, kind:"asset"}` with `x-admin-password` → image id.
+4. `POST /api/admin {action:"save-character", description, photoId}` → character in library.
+5. `POST /api/game {action:"start", code}` → `state.characters` contains the decoy, background set.
+6. `POST /api/game {action:"guess", code, token, cardId:<decoy id>}` → `wrong`, card eliminated.
+7. `GET /api/game?code=…&since=<version>` with another player's token → `result: null`.
+
+Deployed checks:
+
+- `GET https://guesswho.abandonrules.com/api/health` → `ok:true`, `storage:"redis"`.
+- Open `/tv`, create a room, then open the join URL in incognito on another device and join. If
+  both see the same lobby, requests landed on different instances and Redis is doing its job.
+- `GET /tv` returns a 302 to `/?view=tv`; the client also handles `/tv` directly as a fallback.
+
+## Where to change what
+
+| Want to change | File |
+| --- | --- |
+| Game rules, scoring, deal, public payload | `api/_lib.js` |
+| Storage backend or TTLs | `api/_store.js` |
+| Admin validation / character schema | `api/admin.js`, `src/types.ts` |
+| Cartoon look | `src/cartoon.ts` |
+| TV board and header QR | `src/views/TvView.tsx`, `src/board.ts` |
+| Phone swipe/turn flow | `src/views/PhoneView.tsx` |
+| Polling cadence / error handling | `src/useGame.ts` |
+| Routes, function timeouts | `vercel.json`, `server/dev.js`, `src/App.tsx` |
+
+## Useful history
+
+- WebSockets + Express design was replaced with polling REST before the first deploy, specifically
+  because of Vercel's per-instance WebSocket pinning and 300s connection lifetime.
+- Upstash Marketplace injects `UPSTASH_REDIS_REST_*`; the deployed store actually supplies
+  `REDIS_URL`, so both paths are supported.
+- A Custom Prefix of `GW_` would rename injected variables; support was added defensively.
+- The 30 MB storage budget was confirmed with the user; TTLs were added in response.
+- Admin characters were explicitly chosen as extra board cards (decoys), not as secrets and not
+  as replacements for player-uploaded photos.

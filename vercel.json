@@ -3,6 +3,9 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/tv", "destination": "/?view=tv" }
+  ],
   "functions": {
     "api/game.js": {
       "maxDuration": 30
@@ -12,6 +15,9 @@
     },
     "api/health.js": {
       "maxDuration": 10
+    },
+    "api/admin.js": {
+      "maxDuration": 20
     }
   }
 }

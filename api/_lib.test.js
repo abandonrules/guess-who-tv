@@ -66,6 +66,19 @@ test('a correct guess scores remaining candidates and ends the game when all sol
   assert.ok(room.winnerId);
 });
 
+test('admin characters are board cards but never the secret answer', () => {
+  const { room, players } = roomWith(4);
+  startRound(room, false, [{ id: 'char-1', name: 'Wizard', description: 'Pointy hat', photoId: null }]);
+  assert.equal(publicState(room).characters[0].name, 'Wizard');
+  const active = players[0];
+  assert.equal(guess(room, active, 'char-1'), 'wrong');
+  assert.ok(active.eliminated.includes('char-1'), 'decoy is eliminated on a wrong guess');
+  swipe(room, active, 'char-1', true);
+  assert.ok(!active.eliminated.includes('char-1'), 'swipe can restore a decoy');
+  guess(room, active, room.secrets[active.id]);
+  assert.equal(active.score, 4, 'score counts player cards plus admin characters');
+});
+
 test('swiping right restores an eliminated card', () => {
   const { room, players } = roomWith(4);
   startRound(room);

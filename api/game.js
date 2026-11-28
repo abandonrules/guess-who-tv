@@ -1,5 +1,5 @@
 import { sendJson, readBody } from './_http.js';
-import { readRoom, writeRoom } from './_store.js';
+import { readRoom, writeRoom, readCharacters, readSettings } from './_store.js';
 import {
   GameError,
   newCode,
@@ -24,8 +24,9 @@ function response(room, player) {
 }
 
 async function createNewRoom() {
+  const settings = await readSettings();
   for (let attempt = 0; attempt < 6; attempt += 1) {
-    const room = createRoom(newCode());
+    const room = createRoom(newCode(), settings.backgroundPhotoId ?? null);
     if (!(await readRoom(room.code))) {
       await writeRoom(room);
       return room;
@@ -73,10 +74,9 @@ export default async function handler(req, res) {
     if (action === 'profile') {
       if (!player) throw new GameError('Join the room first.');
       updateProfile(room, player, body.name, body.photoId);
-    } else if (action === 'start') {
-      startRound(room, false);
-    } else if (action === 'reset') {
-      startRound(room, room.phase !== 'lobby');
+    } else if (action === 'start' || action === 'reset') {
+      const characters = (await readCharacters()).filter((card) => card.active !== false);
+      startRound(room, action === 'reset' && room.phase !== 'lobby', characters);
     } else if (action === 'next') {
       nextTurn(room);
     } else if (action === 'swipe') {

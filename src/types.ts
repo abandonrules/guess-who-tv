@@ -11,12 +11,22 @@ export interface PublicPlayer {
   isHost: boolean;
 }
 
+export interface CharacterCard {
+  id: string;
+  name: string;
+  description: string;
+  photoId: string | null;
+  active?: boolean;
+}
+
 export interface RoomState {
   code: string;
   phase: Phase;
   round: number;
   activeIndex: number;
   winnerId: string | null;
+  backgroundPhotoId: string | null;
+  characters: CharacterCard[];
   players: PublicPlayer[];
 }
 

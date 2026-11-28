@@ -3,6 +3,7 @@ import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { useGame } from '../useGame';
 import { Avatar } from '../components/Avatar';
 import { PhotoInput } from '../components/PhotoInput';
+import { boardCards, isFound, isOut, type BoardCard } from '../board';
 import type { GameResponse, PublicPlayer, RoomState } from '../types';
 
 type Post = (action: string, payload?: Record<string, unknown>) => Promise<GameResponse>;
@@ -25,19 +26,20 @@ function TurnView({
   const [seen, setSeen] = useState<string[]>([]);
   const [drag, setDrag] = useState(0);
   const startX = useRef<number | null>(null);
-  const [confirm, setConfirm] = useState<PublicPlayer | null>(null);
+  const [confirm, setConfirm] = useState<BoardCard | null>(null);
 
   useEffect(() => {
     setSeen([]);
     setDrag(0);
   }, [state.activeIndex, state.round]);
 
-  const deck = state.players.filter(
-    (p) => p.id !== me.id && !active.eliminated.includes(p.id) && !seen.includes(p.id),
+  const cards = boardCards(state);
+  const deck = cards.filter(
+    (card) => card.id !== me.id && !isOut(card, active) && !seen.includes(card.id),
   );
   const top = deck[0] ?? null;
-  const remaining = state.players.filter((p) => !active.eliminated.includes(p.id)).length;
-  const found = result === 'correct' ? state.players.find((p) => p.id === active.guess) : null;
+  const remaining = cards.filter((card) => !isOut(card, active)).length;
+  const found = result === 'correct' ? cards.find((card) => card.id === active.guess) : null;
 
   const doSwipe = async (keep: boolean) => {
     if (!top || active.solved) return;
@@ -110,6 +112,7 @@ function TurnView({
               <span className="swipe-stamp left" style={{ opacity: drag < -20 ? Math.min(-drag / 90, 1) : 0 }}>NOT ME</span>
               <span className="swipe-stamp right" style={{ opacity: drag > 20 ? Math.min(drag / 90, 1) : 0 }}>KEEP</span>
               <div className="swipe-name">{top.name}</div>
+              {top.type === 'character' && <div className="swipe-description">{top.description}</div>}
             </div>
             <div className="swipe-buttons">
               <button className="btn btn-reject" disabled={active.solved} onClick={() => void doSwipe(false)}>✕ Not me</button>
@@ -126,18 +129,19 @@ function TurnView({
       <section className="board-section">
         <h2>Tap a card to guess</h2>
         <div className="mini-grid">
-          {state.players.map((player) => {
-            const out = active.eliminated.includes(player.id);
-            const foundCard = player.solved && player.guess === player.id;
+          {cards.map((card) => {
+            const out = isOut(card, active);
+            const foundCard = isFound(card) && card.guess === active.guess;
             return (
               <button
-                key={player.id}
-                className={`mini-tile ${out ? 'out' : ''} ${foundCard ? 'found' : ''}`}
+                key={card.id}
+                className={`mini-tile ${out ? 'out' : ''} ${foundCard ? 'found' : ''} ${card.type === 'character' ? 'character' : ''}`}
                 disabled={out || active.solved}
-                onClick={() => setConfirm(player)}
+                onClick={() => setConfirm(card)}
+                title={card.description}
               >
-                <Avatar player={player} size={50} />
-                <span>{player.name}</span>
+                <Avatar player={card} size={50} />
+                <span>{card.name}</span>
               </button>
             );
           })}

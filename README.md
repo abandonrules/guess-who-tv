@@ -4,47 +4,60 @@ A "who am I?" party game played across a TV and a pile of phones/tablets. The TV
 board; each player uses their own device to swipe through photos, eliminate candidates and
 lock in a guess. Nothing private is shown on the TV.
 
-Deploy target: **Vercel** (`https://vercel.com/abandonrules`).
+- Live app: **https://guesswho.abandonrules.com**
+- TV view: **https://guesswho.abandonrules.com/tv** (short URL — the TV creates a room and QR)
+- Repo: **https://github.com/abandonrules/guess-who-tv**
+- Deploy target: Vercel team `abandonrules`
 
 ## How it works
 
-1. **Set up.** Open the app on the TV → **Open on TV**. A 4-letter room code and a QR code
-   appear. Players scan the QR code, enter their name and pick/take a photo. Every player's
-   name + photo becomes a card on the TV board.
+1. **Set up.** On the TV open `/tv`. A 4-letter room code and a QR code appear. Players scan the
+   QR, enter their name and pick/take a photo. Each player's name + photo becomes a card on the
+   board. The **Share link** button copies/sends the same join URL for remote guests, and a small
+   QR stays in the TV header for the whole game so anyone can rejoin.
 2. **Start.** The TV (or the first player, who becomes host) taps **Start game**.
-3. **The secret.** The server privately assigns every player *another player's* card. Nobody
-   gets their own card. This assignment is never sent to the TV and never shown to anyone
-   else — the server alone holds it.
-4. **Your turn.**
-   - On your device, swipe **left** on a photo to rule it out ("not me") or **right** to keep it.
-     You can also use the two buttons. The TV greys out every card you rule out.
-   - Ask the group yes/no questions out loud — they know who they are, so they can answer.
-   - Tap a small tile on your device (a smaller version of the TV board) and confirm to guess.
-5. **The guess.** If you're right, your device celebrates and the TV reveals the found card.
-   If you're wrong, that card is eliminated and your turn continues. Score = number of cards
-   still possible when you guessed correctly (fewer eliminations = higher score).
+3. **The secret.** The server privately assigns every player *another player's* card. Nobody gets
+   their own card. This assignment is never sent to the TV or to any other device.
+4. **Your turn.** On your device, swipe **left** to rule a photo out ("not me") or **right** to
+   keep it; the same buttons exist for tap users. Ask the group yes/no questions out loud, then
+   tap a small tile (a mini version of the TV board) and confirm your guess.
+5. **The guess.** Right → your device celebrates and the TV reveals the found card. Wrong → that
+   card is eliminated and your turn continues. Score = number of cards still possible when you
+   guessed correctly.
 6. **Next turn / new round.** Any device or the TV can advance. Highest score wins.
 
-The TV displays only the public board, room code, turn indicator, and how many cards are still
-possible for each player. It never displays a player's secret assignment or their private
-correct/wrong feedback.
+## Admin character studio
 
-## Local development
+Open `/?view=admin` (linked from the landing page) and enter the `ADMIN_PASSWORD`.
+
+- **Add a character:** short label (optional, derived from the description otherwise), a
+  description, and an image. The image is cartoon-styled **in your browser** through one fixed
+  canvas pipeline before upload, so every character shares the same look.
+- **Manage:** edit, delete, and enable/disable characters. Disabled characters are kept in the
+  library but not dealt into games.
+- **Background:** upload or remove the default background image shown behind the TV board.
+
+Admin characters are **extra decoy cards** added to the board alongside the player cards. They
+are never the secret answer, so guessing one always counts as wrong and eliminates it. They make
+the board bigger and the deductions harder. A new game (or **New round**) snapshots the enabled
+characters and the current background; mid-game admin edits do not disturb an active room.
+
+Admin writes require the `x-admin-password` header. Without `ADMIN_PASSWORD` set on the server,
+all admin endpoints return 501 and the UI tells you so.
+
+## Running locally
 
 Requires Node.js 20+ (22 recommended).
 
 ```bash
 npm install
-npm run dev
+ADMIN_PASSWORD=localpass npm run dev
 ```
 
-- Web app: http://localhost:5173
+- Web app: http://localhost:5173 (`/tv` for TV, `/?view=admin` for admin)
 - API: http://localhost:3001 (Vite proxies `/api` to it)
 
-Open `http://localhost:5173` on the "TV", then open the QR URL on a second device (or another
-browser window). Use your browser's device toolbar to emulate a phone.
-
-Production smoke test locally:
+Use the browser device toolbar to emulate phones. Production smoke test locally:
 
 ```bash
 npm run build
@@ -54,88 +67,86 @@ npm test
 
 ## Deploy to Vercel
 
-The app is a Vite static build plus two Node serverless functions (`api/game.js`,
-`api/photo.js`). No WebSocket server, no sticky sessions, no long-lived connections — clients
-poll for state, which works with Vercel Functions.
+The app is a Vite static build plus four Node serverless functions. No WebSocket server, no
+sticky sessions, no long-lived connections — clients poll for state, which works with Vercel
+Functions.
 
-1. Import `https://github.com/abandonrules/guess-who-tv` into the `abandonrules` Vercel team,
-   or from a terminal:
+1. Import `https://github.com/abandonrules/guess-who-tv` into the `abandonrules` Vercel team, or:
 
    ```bash
-   cd guess-who-tv
-   npx vercel login      # log in as the abandonrules account
-   npx vercel link       # link to the abandonrules team and this project
+   npx vercel login
+   npx vercel link
    npx vercel --prod
    ```
 
-   Vercel detects Vite; `vercel.json` sets the build command, output directory and function
-   durations.
-2. **Recommended:** add a Redis store from the Vercel Marketplace and connect it to the
-   project (`vercel integration add upstash/upstash-kv` from the linked project). This injects
-   `REDIS_URL` into the function environment and makes room state shared across function
-   instances. Without it, state lives in each function instance's memory, which only works
-   reliably while a single instance serves the game.
-3. Deploy. Open the deployment URL on the TV and scan the QR code.
+2. Add a Redis store from the Vercel Marketplace and connect it to the project. This injects
+   either `REDIS_URL` or the `UPSTASH_REDIS_REST_*` pair. Without Redis, state lives in each
+   function instance's memory and only works while one instance serves the game.
+3. Set `ADMIN_PASSWORD` in the Production environment.
+4. Deploy, then check `https://guesswho.abandonrules.com/api/health` — it should report
+   `storage: "redis"` and `ok: true`.
 
 Environment variables:
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `REDIS_URL` or `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` | No (strongly recommended on Vercel) | Shared room/photo storage across function instances. The Vercel Upstash Marketplace integration injects the REST pair automatically. Leave **Custom Prefix** empty when connecting the resource so the variable names stay unchanged (`GW_`-prefixed variants are also accepted). |
-| `ROOM_TTL_SECONDS` | No (default 21600) | Room key lifetime, refreshed on every action. 6 hours by default. |
-| `PHOTO_TTL_SECONDS` | No (default 86400) | Photo key lifetime, refreshed on upload. 24 hours by default. |
+| `REDIS_URL` or `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` | Recommended on Vercel | Shared room/photo state across function instances. Leave **Custom Prefix** empty when connecting the Marketplace resource so names stay unchanged; `GW_`-prefixed variants are also accepted. |
+| `ADMIN_PASSWORD` | For admin | Password for `/?view=admin` and admin API writes. |
+| `ROOM_TTL_SECONDS` | No (default 21600) | Room key lifetime, refreshed on every action. |
+| `PHOTO_TTL_SECONDS` | No (default 86400) | Player photo lifetime, refreshed on upload. |
 
-Keys expire so the dataset stays bounded — a 30 MB Redis store holds hundreds of photo-heavy
-rooms at this rate. Photos are compressed in the browser to a 360×360 JPEG before upload, stored
-as data URLs, and served from `/api/photo` with immutable cache headers so they are fetched once
-per device. The ongoing cost is Redis *commands* (about one GET per second per connected device),
-not storage.
+Room and photo keys expire, so the dataset stays bounded well inside a 30 MB Redis store. Admin
+content (characters, background) and their images are persistent, with a 1-year photo TTL.
+Photos are compressed in the browser to 360×360 JPEGs and served with immutable cache headers,
+so the ongoing cost is Redis commands (about one GET per second per device), not storage.
 
 ## Architecture
 
 ```
 api/
-  _lib.js       pure game logic: room, deal/derangement, swipe, guess, scoring, public state
-  _store.js     storage adapter: in-memory Map, or Redis when REDIS_URL is set
-  _http.js      tiny req/res helpers
-  game.js       GET = poll state (with `since` version), POST = actions
-  photo.js      POST = upload compressed photo, GET = cached image bytes
-  health.js     GET = storage driver + a real Redis round trip
-server/dev.js   local API + static file server
+  _lib.js       pure game logic: derangement, swipe, guess, scoring, public state
+  _store.js     storage adapter: memory, ioredis (REDIS_URL), or Upstash REST
+  _auth.js      timing-safe admin password check
+  _http.js      req/res helpers
+  game.js       GET = poll state (with `since` version), POST = game actions
+  photo.js      POST = upload image, GET = cached bytes (admin assets need password)
+  admin.js      character library + background CRUD
+  health.js     GET = storage driver + real Redis round trip
+server/dev.js   local API + static file server; redirects /tv
 src/
-  useGame.ts    polling + action client with optimistic state application
-  views/        TV board, phone flow, landing
-  components/   avatar and photo uploader
-vercel.json     Vercel framework/duration config
+  useGame.ts    polling + action client
+  board.ts      merges player cards and admin character cards
+  cartoon.ts    browser-side cartoon filter
+  image.ts      image loading / square compression
+  views/        TV, phone, landing, admin
+  components/   avatar, photo uploader, invite link
+vercel.json     framework, /tv rewrite, function durations
 ```
 
 ### API (same-origin, JSON)
 
-- `GET /api/game?code=ABCD&since=12&token=<playerToken>`
-  → `{ version, state, you, result }` or `{ version, unchanged: true }`.
-  `token` is optional (TV omits it). A 404 means the room expired.
-- `POST /api/game` with `{ code, token?, action, ... }`. Actions: `create`, `join`, `profile`,
-  `start`, `reset`, `next`, `swipe` (`cardId`, `keep`), `guess` (`cardId`).
-- `POST /api/photo` `{ dataUrl }` → `{ id }`. `GET /api/photo?id=…` → JPEG bytes.
-- `GET /api/health` → `{ ok, storage, driver, source, latencyMs }`. `storage` is `redis` or
-  `memory`; `ok: false` means the credentials were present but the round trip failed. This is
-  the quickest way to confirm the Vercel integration is actually wired up after a deploy.
+- `GET /api/game?code=ABCD&since=12&token=<playerToken>` → `{ version, state, you, result }`
+  or `{ version, unchanged: true }`. A 404 means the room expired.
+- `POST /api/game` `{ code, token?, action, ... }`: `create`, `join`, `profile`, `start`,
+  `reset`, `next`, `swipe` (`cardId`, `keep`), `guess` (`cardId`).
+- `POST /api/photo` `{ dataUrl, kind? }` → `{ id }`. `kind: "asset"` requires admin auth.
+  `GET /api/photo?id=…` → image bytes with immutable cache headers.
+- `GET|POST /api/admin` with `x-admin-password`: read library, `save-character`,
+  `delete-character`, `toggle-character`, `set-background`.
+- `GET /api/health` → `{ ok, storage, driver, source, latencyMs }`.
 
-`state.players[].eliminated` and `state.players[].guess` are public board marks. The secret
-assignment lives only in `room.secrets` on the server and is never serialised.
+`state.players[].eliminated` and `state.players[].guess` are public board marks. The secret map
+lives only in `room.secrets` on the server and is never serialised.
 
 ### Privacy & trust
 
-- The TV view never receives the secret map, so inspecting the TV's network traffic cannot
-  reveal who anyone is.
+- The TV never receives the secret map; even its network traffic cannot reveal who anyone is.
 - A player's correct/wrong result is returned only to that player's token.
-- This is a friendly party game: any joined device (or the TV) may call `start`, `next` and
-  `reset`. There is no password beyond the room code and per-player reconnect token.
-- Rooms are not garbage-collected automatically; add a TTL policy if you expect long-running
-  deployments with many rooms.
+- It is a friendly party game: any joined device (or the TV) may call `start`, `next`, `reset`.
+- Room code + per-player reconnect token are the only player-facing credentials.
 
 ## Tests
 
-`npm test` covers derangement (nobody gets their own card), secret leakage in public state,
-wrong/correct guesses, scoring, turn order, swipe undo, token reconnect, key expiry and the
-health endpoint.
+`npm test` covers derangement, no secret leakage, decoy characters, scoring, turn order, swipe
+undo, token reconnect, key expiry, admin auth/CRUD and the health endpoint. See `FAQ.md` for
+user-level questions and `AGENT_NOTES.md` for design decisions, trade-offs and verification steps.

@@ -16,7 +16,7 @@ export function Landing() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Could not create a room.');
-      window.location.href = `/?view=tv&room=${data.code}`;
+      window.location.href = `/tv?room=${data.code}`;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create a room.');
       setBusy(false);
@@ -60,7 +60,11 @@ export function Landing() {
           </div>
         </div>
         {error && <p className="form-error">{error}</p>}
-        <p className="fineprint">3–12 players is the sweet spot. Nothing private is ever shown on the TV.</p>
+        <p className="fineprint">
+          3–12 players is the sweet spot. Nothing private is ever shown on the TV.
+          <br />
+          <a href="/?view=admin">Character admin →</a>
+        </p>
       </section>
     </main>
   );

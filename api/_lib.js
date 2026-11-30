@@ -65,6 +65,7 @@ export function createRoom(code = newCode(), backgroundPhotoId = null) {
     aiLog: [],
     guessLog: [],
     cardFoods: {},
+    playerFoods: {},
     cardColors: {},
     cardHobbies: {},
     foodBadges: {},
@@ -165,6 +166,17 @@ export function startRound(room, { isReset = false, redeal = false, characters =
       room.cardFoods[player.characterId] = player.favoriteFood;
     }
   }
+  room.playerFoods = Object.fromEntries(
+    room.players.map((player) => {
+      const favorite = player.favoriteFood ?? FOODS[0].id;
+      const others = FOODS.filter((food) => food.id !== favorite).map((food) => food.id);
+      for (let i = others.length - 1; i > 0; i -= 1) {
+        const j = crypto.randomInt(i + 1);
+        [others[i], others[j]] = [others[j], others[i]];
+      }
+      return [player.id, shuffled([favorite, ...others.slice(0, 4)])];
+    }),
+  );
   room.cardColors = Object.fromEntries(room.board.map((card, index) => [card.id, COLORS[index % COLORS.length].id]));
   room.cardHobbies = Object.fromEntries(room.board.map((card, index) => [card.id, HOBBIES[index % HOBBIES.length].id]));
   for (const player of room.players) {
@@ -233,6 +245,16 @@ export function askQuestion(room, player, questionId, text) {
 function applyCatalogueAnswer(room, asker, targetId, questionId, answer) {
   const question = questionById(questionId);
   if (!question) return;
+  if (question.trait === 'food') {
+    // Food questions remove food tokens from every player's board, never the person.
+    for (const player of room.players) {
+      const foods = room.playerFoods[player.id] ?? [];
+      room.playerFoods[player.id] = foods.filter(
+        (food) => food !== question.value || player.favoriteFood === question.value,
+      );
+    }
+    return;
+  }
   const board = asker.boards[targetId] ?? (asker.boards[targetId] = []);
   const answerYes = answer === 'yes';
   for (const card of room.board) {
@@ -373,10 +395,17 @@ export function migrateRoom(room) {
   room.aiLog ??= [];
   room.guessLog ??= [];
   room.cardFoods ??= {};
+  room.playerFoods ??= {};
   room.cardColors ??= {};
   room.cardHobbies ??= {};
   room.foodBadges ??= {};
   // Older rooms have no attribute maps. Rebuild them so questions still know every answer.
+  for (const player of room.players) {
+    if (!room.playerFoods[player.id]?.length) {
+      const favorite = player.favoriteFood ?? FOODS[0].id;
+      room.playerFoods[player.id] = shuffled([favorite, ...FOODS.filter((food) => food.id !== favorite).slice(0, 4).map((food) => food.id)]);
+    }
+  }
   room.board.forEach((card, index) => {
     if (!room.cardFoods[card.id]) room.cardFoods[card.id] = FOODS[index % FOODS.length].id;
     if (!room.cardColors[card.id]) room.cardColors[card.id] = COLORS[index % COLORS.length].id;
@@ -428,6 +457,9 @@ export function publicState(room) {
     questionLog: room.questionLog.map((entry) => ({ ...entry })),
     aiLog: room.aiLog.map((entry) => ({ ...entry })),
     guessLog: room.guessLog.map((entry) => ({ ...entry })),
+    playerFoods: Object.fromEntries(
+      Object.entries(room.playerFoods).map(([id, foods]) => [id, [...foods]]),
+    ),
     foodBadges: Object.fromEntries(
       Object.entries(room.foodBadges ?? {}).map(([id, badges]) => [id, badges.map((badge) => ({ ...badge }))]),
     ),

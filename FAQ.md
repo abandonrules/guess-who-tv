@@ -12,10 +12,10 @@ unclaimed character and plays automatically: it asks questions, answers truthful
 card, and makes accusations on its own turns. If it asks you a question, you answer on your phone.
 
 **Q: What is favourite food for?**
-A: At join you secretly pick one of ten foods. Food is another question axis — you can ask "Is pizza
-their favourite food?" instead of asking about a person. The server knows every card's food,
-crosses off the cards that disagree, and places the offered food emoji on that player's TV chip
-with ✓ or ✗ so everyone can see what has been tried.
+A: At join you secretly pick a favourite food. Every player gets five random food tokens beside
+their name on the TV. Asking "Is pizza their favourite food?" removes the pizza token from every
+player who doesn't really like pizza — nobody's character card is removed. When a player has one
+token left, that's their favourite.
 
 ## Getting the game onto the TV
 

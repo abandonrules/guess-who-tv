@@ -16,7 +16,7 @@ export function knownEliminations(room, asker, targetId) {
   for (const entry of room.questionLog) {
     if (entry.targetId !== targetId) continue;
     const question = questionById(entry.questionId);
-    if (!question) continue;
+    if (!question || question.trait === 'food') continue; // food removes tokens, not cards
     for (const card of room.board) {
       if (matchesQuestion(enrichedCard(room, card), question) !== (entry.answer === 'yes')) removed.add(card.id);
     }

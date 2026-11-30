@@ -49,6 +49,7 @@ export interface RoomState {
   turn: TurnState;
   review: { askerId: string; targetId: string; question: string | null; questionId: string | null; answer: 'yes' | 'no' } | null;
   publicBoard: { ownerId: string | null; targetId: string | null; remaining: string[] };
+  playerFoods: Record<string, string[]>;
   foodBadges: Record<string, { food: string; yes: boolean }[]>;
   questionLog: { askerId: string; targetId: string; question: string | null; answer: 'yes' | 'no'; round: number }[];
   aiLog: { actor: string; action: string; detail: string; round: number }[];

@@ -63,10 +63,11 @@ generated original cartoon deck. Stock images are served as static files via `st
 - AI players take turns automatically: they select a target, ask a catalogue question (including
   food questions), answer questions about their own card truthfully, and accuse when narrowed to
   one suspect. They stop and wait whenever a human owes an answer.
-- At join, each player picks a secret **favourite food, colour and hobby**. Questions about all
-  three work like other listed questions: the server knows the answer from the card's assigned
-  attributes and crosses off disagreeing cards. Discovered foods appear on that player's TV chip
-  with a ✓ or ✗.
+- At join, each player picks a secret **favourite food, colour and hobby**. Colour and hobby
+  questions cross off disagreeing character cards. Food questions work differently: each player
+  gets five random food tokens on the TV, and asking about a food removes that token from everyone
+  who doesn't actually like it — without removing the person. Once only one token remains, their
+  favourite is revealed.
 - AI turns are shown step by step on the TV with an **AI turns** log. The phone has a **History**
   tab showing questions you asked, questions asked of you, and all public guesses.
 - Guesses are public (with results) in `state.guessLog`; a found player's TV chip switches to their

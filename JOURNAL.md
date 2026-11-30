@@ -160,6 +160,16 @@ public `guessLog`, and a found player's TV chip shows their card image plus "fou
 guesses at any time, and still asks food/colour/hobby/person questions. A run completed with three
 public guesses and 21 public answers.
 
+### 14. Sanity pass
+
+Verified the whole stack after the run of changes: 36/36 API tests pass, production build clean,
+and `npm start` on a single port serves the built website, `/tv` redirect, `/api/health`,
+`/api/gallery`, `/stock/01.svg` and `POST /api/game`. The Vite dev server on 5173 proxies `/api`
+to that same backend, so either website mode can drive the API. Fixed two conflicts found during
+the pass: AI `knownEliminations` was still applying public food answers to character cards, and
+the food-token filter had an unused answer variable. Docs now describe food tokens instead of
+food-based card elimination.
+
 ## Dated log
 
 - 2026-11-28 — initial app: polling REST, Redis/memory adapter, derangement, TV + phone flow.

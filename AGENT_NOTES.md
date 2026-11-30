@@ -60,9 +60,10 @@ deliberately left out, and how to verify changes.
 - `api/_ai.js` drives consecutive AI turns after each mutation. It stops whenever a human owes a
   Yes/No answer. AI answers are computed from `room.cardFoods` and the card traits, so food
   questions work for AI too.
-- Foods live in `shared/foods.js`; every board card gets a hidden food at `startRound`, with a
-  player's chosen food overriding their own card. Foods are never in public board data. A food
-  answer adds a public badge (`room.foodBadges`) shown on the TV and applies the normal cross-off.
+- Foods live in `shared/foods.js`. Each player gets five public food tokens (`room.playerFoods`) at
+  `startRound`, including their true favourite. A food question removes that token from players who
+  don't like it — it never eliminates a character card. Colour/hobby questions still cross off
+  cards. `knownEliminations` in `_ai.js` deliberately skips food questions for that reason.
 - The phone hides person questions whose answer is uniform across remaining suspects, but always
   shows food questions because foods are secret.
 
@@ -207,6 +208,11 @@ Manual API smoke (no UI):
 5. `POST /api/game {action:"start", code}` → `state.characters` contains the decoy, background set.
 6. `POST /api/game {action:"guess", code, token, cardId:<decoy id>}` → `wrong`, card eliminated.
 7. `GET /api/game?code=…&since=<version>` with another player's token → `result: null`.
+
+Sanity pass (2026-11-30): `npm test` 36/36, `npm run build` clean. `npm start` on port 3001 serves
+the built website, `/tv` redirect, `/api/health`, `/api/gallery`, `/stock/01.svg` and `POST
+/api/game` all from one port. `npx vite --port 5173` proxies `/api/health` to the same API, so
+either the built site or the Vite dev site can drive the same backend.
 
 Repeatable smoke scripts live in `scripts/` (see `scripts/README.md`), not in `/tmp`:
 `smoke-basic`, `smoke-redesign`, `smoke-gallery`, `smoke-stock`, `smoke-admin`, `smoke-photo`.

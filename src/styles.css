@@ -189,6 +189,8 @@ html[data-view="phone"] body { background: radial-gradient(700px 500px at 50% 0%
 .food-picker { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .food-choice { font-size: 1.6rem; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
 .food-choice.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,204,77,.2); }
+.food-tokens { display: inline-flex; gap: 2px; }
+.food-token { background: rgba(255,255,255,.08); border-radius: 6px; padding: 1px 3px; font-size: .9rem; }
 .food-badge { display: inline-flex; align-items: center; gap: 4px; font-size: .74rem; font-weight: 700; border-radius: 999px; padding: 3px 8px 3px 5px; margin-left: 4px; }
 .food-badge .food-emoji { font-size: 1rem; line-height: 1; }
 .food-badge .food-label { color: #f4f6ff; }

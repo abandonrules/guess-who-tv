@@ -44,18 +44,15 @@ test('a full question-and-accusation turn works over the API', async () => {
   const target = started.body.state.players.find((p) => p.id === alex.body.playerId);
   await call({ action: 'select-target', code, token: sam.body.token, targetId: target.id });
   const asked = await call({ action: 'ask', code, token: sam.body.token, questionId: 'glasses' });
-  assert.equal(asked.body.state.turn.awaitingAnswer, true);
-  assert.equal(asked.body.state.turn.question, 'Do they wear glasses?');
-
-  const answered = await call({ action: 'answer', code, token: alex.body.token, answer: 'yes' });
-  assert.equal(answered.body.state.review.answer, 'yes');
+  assert.equal(asked.body.state.turn.awaitingAnswer, false, 'listed questions are answered from the card');
+  assert.equal(asked.body.state.review.answer, 'no', 'answer comes from the target card, not a tap');
   await call({ action: 'next', code, token: alex.body.token });
 
   const eliminated = await call({
     action: 'eliminate', code, token: sam.body.token, targetId: target.id, cardId: 'stock-05', keep: false,
   });
   assert.ok(eliminated.body.private.boards[target.id].includes('stock-05'));
-  assert.equal(asked.body.private.boards[target.id], undefined, 'other players never see the board');
+  assert.ok(!JSON.stringify(eliminated.body.state).includes('"boards"'), 'boards are never public');
 
   const accused = await call({
     action: 'accuse', code, token: sam.body.token, targetId: target.id, cardId: cards[1].id,

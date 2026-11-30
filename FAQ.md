@@ -62,8 +62,13 @@ A: When your deck for a friend is down to one suspect, their portrait appears wi
 character** button. A guess takes your turn, so if you just asked a question you make that guess
 on your next turn.
 
+**Q: How do I switch between asking about a person and asking about food?**
+A: On your phone, open **Ask a question** and use the **About them** / **About food** tabs. Custom
+questions you type yourself still need a human Yes/No answer.
+
 **Q: Does the app know the answer to each question?**
-A: Yes. Every library card records its category (person/animal/object) and visible traits
+A: Yes, and listed questions are answered from the target's own card automatically — you can't
+lie about a hat, glasses or food, so the cross-off is always correct. Every library card records its category and visible traits
 (glasses, hat, facial hair), including the cat. When a friend answers a listed question, the
 server crosses off every card whose answer disagrees automatically — answer "no" to "Is it an
 animal?" and all animals, including the cat, are removed. Admin-added cards can be given the

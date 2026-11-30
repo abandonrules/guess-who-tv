@@ -176,12 +176,13 @@ export default async function handler(req, res) {
       if (!player) throw new GameError('Join the room first.');
       askQuestion(room, player, body.questionId, body.text);
       const target = room.players.find((entry) => entry.id === room.turn.targetId);
-      if (target?.isAI && room.turn.awaitingAnswer) {
+      if (target && room.turn.awaitingAnswer && room.turn.questionId) {
+        // Listed questions are answered from the target's own card, so nobody can lie.
         const question = QUESTIONS.find((entry) => entry.id === room.turn.questionId);
-        if (question) {
-          const card = room.board.find((entry) => entry.id === target.characterId);
-          const answerable = card && matchesQuestion({ ...card, food: room.cardFoods[card.id] }, question);
-          answerQuestion(room, target, answerable ? 'yes' : 'no');
+        const card = room.board.find((entry) => entry.id === target.characterId);
+        if (question && card) {
+          const truth = matchesQuestion({ ...card, food: room.cardFoods[card.id] }, question);
+          answerQuestion(room, target, truth ? 'yes' : 'no');
         }
       }
     } else if (action === 'answer') {

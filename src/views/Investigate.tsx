@@ -29,6 +29,7 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
   const [dragX, setDragX] = useState(0);
   const [showDiscards, setShowDiscards] = useState(false);
   const [mode, setMode] = useState<'swipe' | 'ask'>('swipe');
+  const [questionKind, setQuestionKind] = useState<'person' | 'food'>('person');
   const [confirm, setConfirm] = useState<BoardCard | null>(null);
   const startX = useRef<number | null>(null);
 
@@ -145,10 +146,16 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
 
       {mode === 'ask' ? (
         <div className="question-list">
-          {usefulQuestions.length === 0 ? (
-            <p className="hint-text">No useful questions left — every remaining card has the same answer. Keep swiping or make your guess.</p>
+          <div className="mode-tabs">
+            <button className={`btn btn-small ${questionKind === 'person' ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setQuestionKind('person')}>About them</button>
+            <button className={`btn btn-small ${questionKind === 'food' ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setQuestionKind('food')}>About food</button>
+          </div>
+          {usefulQuestions.filter((question) => (questionKind === 'food' ? question.trait === 'food' : question.trait !== 'food')).length === 0 ? (
+            <p className="hint-text">No useful questions left here — every remaining card has the same answer. Try the other tab or keep swiping.</p>
           ) : (
-            usefulQuestions.map((question) => (
+            usefulQuestions
+              .filter((question) => (questionKind === 'food' ? question.trait === 'food' : question.trait !== 'food'))
+              .map((question) => (
               <button key={question.id} className="question-option" onClick={() => void post('ask', { questionId: question.id })}>
                 {question.label}
               </button>

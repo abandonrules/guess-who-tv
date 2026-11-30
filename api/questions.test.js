@@ -53,8 +53,8 @@ test('every catalogue question via the API crosses off exactly the non-matching 
 
     await call({ action: 'select-target', code, token: sam.body.token, targetId: alex.body.playerId });
     const asked = await call({ action: 'ask', code, token: sam.body.token, questionId: question.id });
-    assert.equal(asked.body.state.turn.question, question.label, `${question.id}: question not shown`);
-    await call({ action: 'answer', code, token: alex.body.token, answer: truth ? 'yes' : 'no' });
+    assert.equal(asked.body.state.review?.question, question.label, `${question.id}: question not shown`);
+    assert.equal(asked.body.state.review?.answer, truth ? 'yes' : 'no', `${question.id}: answer not from the card`);
 
     const view = await poll(code, sam.body.token);
     const eliminated = view.body.private.boards[alex.body.playerId] ?? [];

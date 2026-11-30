@@ -171,16 +171,7 @@ def play(players_count, max_rounds=3, spread_points=False, ai_count=0):
                 # The server answers for the AI and applies the catalogue answer.
                 asked += 1
                 continue
-            card = answer_truthfully(state, target_player["secret"])
-            if qid.startswith("row-"):
-                answer = "yes" if card["row"] == {"row-top": 0, "row-middle": 1, "row-bottom": 2}[qid] else "no"
-            elif qid in ("person", "animal", "object"):
-                answer = "yes" if card["category"] == qid else "no"
-            else:
-                answer = "yes" if card["traits"].get(qid) else "no"
-            data = post("answer", token=target_player["token"], answer=answer)
-            state = data["state"]
-            # Catalogue answers are cross-applied by the server when the answer is recorded.
+            # The server answers catalogue questions from the target's card and applies them.
             asked += 1
 
         # Asking spends the turn; rotate back to the asker before accusing on the next turn.

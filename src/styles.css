@@ -292,6 +292,14 @@ html[data-view="phone"] body { background: radial-gradient(700px 500px at 50% 0%
 .answer-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .answer-buttons .btn { padding: 20px; font-size: 1.3rem; }
 
+.phone-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.phone-card { position: relative; background: var(--panel); border: 2px solid var(--line); border-radius: 12px; padding: 6px; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.phone-card .card-image { width: 100%; aspect-ratio: 1; border-radius: 8px; }
+.phone-card span { font-size: .62rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phone-card.out { opacity: .32; filter: grayscale(.9); border-color: #5a2540; }
+.phone-card.out::after { content: ""; position: absolute; inset: 6px 6px 26px; pointer-events: none; border-radius: 8px; background: linear-gradient(45deg, transparent 42%, #ff2f7d 42%, #ff2f7d 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, #ff2f7d 42%, #ff2f7d 58%, transparent 58%); }
+.guess-ready { display: flex; flex-direction: column; align-items: center; gap: 12px; background: rgba(255,204,77,.1); border: 1px solid rgba(255,204,77,.35); border-radius: 16px; padding: 16px; text-align: center; }
+
 /* ---------- Admin characters ---------- */
 html[data-view="admin"] body { background: radial-gradient(800px 500px at 50% 0%, #17244a, #080c18 65%); }
 .admin-screen { max-width: 980px; margin: 0 auto; padding: 28px 20px 70px; display: flex; flex-direction: column; gap: 18px; }

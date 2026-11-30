@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { QUESTIONS, matchesQuestion } from '../../shared/questions.js';
 import { Avatar } from '../components/Avatar';
 import { photoUrl, type BoardCard, type GameResponse, type PlayerState, type PrivateState, type RoomState } from '../types';
@@ -24,45 +23,35 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
   const review = state.review?.askerId === me.id ? state.review : null;
   const targetId = state.turn.targetId ?? review?.targetId ?? null;
   const target = state.players.find((player) => player.id === targetId) ?? null;
-  const [seen, setSeen] = useState<string[]>([]);
   const [history, setHistory] = useState<{ cardId: string; keep: boolean }[]>([]);
-  const [dragX, setDragX] = useState(0);
-  const [showDiscards, setShowDiscards] = useState(false);
-  const [mode, setMode] = useState<'swipe' | 'ask'>('swipe');
+  const [mode, setMode] = useState<'board' | 'ask'>('board');
   const [questionKind, setQuestionKind] = useState<'person' | 'food'>('person');
   const [confirm, setConfirm] = useState<BoardCard | null>(null);
-  const startX = useRef<number | null>(null);
 
   const sessionKey = `${state.round}:${targetId}:${review?.question ?? ''}:${review?.answer ?? ''}`;
   useEffect(() => {
-    setSeen([]);
     setHistory([]);
-    setShowDiscards(false);
-    setMode('swipe');
+    setMode('board');
   }, [sessionKey]);
 
   const eliminated = target ? mine.boards[target.id] ?? [] : [];
   const remaining = state.board.filter((card) => !eliminated.includes(card.id));
-  const deck = remaining.filter((card) => !seen.includes(card.id));
-  const top = deck[0] ?? null;
-  // A question whose answer is already the same for every remaining card is not worth asking.
   const usefulQuestions = QUESTIONS.filter((question) => {
     if (question.trait === 'food') return true; // foods are secret; the server knows the answers
     const answers = remaining.map((card) => matchesQuestion(card, question));
     return answers.includes(true) && answers.includes(false);
   });
+  const visibleQuestions = usefulQuestions.filter((question) =>
+    questionKind === 'food' ? question.trait === 'food' : question.trait !== 'food',
+  );
 
-  const swipe = async (card: BoardCard, keep: boolean) => {
+  const ruleOut = async (card: BoardCard, keep: boolean) => {
     if (!target) return;
-    setSeen((current) => [...current, card.id]);
     setHistory((current) => [...current, { cardId: card.id, keep }]);
-    setDragX(0);
-    if (!keep) {
-      try {
-        await post('eliminate', { targetId: target.id, cardId: card.id, keep: false });
-      } catch {
-        // Next poll restores the authoritative board.
-      }
+    try {
+      await post('eliminate', { targetId: target.id, cardId: card.id, keep });
+    } catch {
+      // The next poll restores the authoritative board.
     }
   };
 
@@ -70,21 +59,7 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
     const last = history[history.length - 1];
     if (!last || !target) return;
     setHistory((current) => current.slice(0, -1));
-    setSeen((current) => current.filter((id) => id !== last.cardId));
-    if (!last.keep) await post('eliminate', { targetId: target.id, cardId: last.cardId, keep: true });
-  };
-
-  const pointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    startX.current = event.clientX;
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-  const pointerUp = () => {
-    if (startX.current === null || !top) return;
-    const distance = dragX;
-    startX.current = null;
-    if (distance < -60) void swipe(top, false);
-    else if (distance > 60) void swipe(top, true);
-    else setDragX(0);
+    await post('eliminate', { targetId: target.id, cardId: last.cardId, keep: !last.keep });
   };
 
   if (!target) {
@@ -92,7 +67,7 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
       <section className="investigate">
         <p className="eyebrow">Your turn</p>
         <h1>Who are you investigating?</h1>
-        <p className="hint-text">Pick a friend. Your decks for each friend are kept separately.</p>
+        <p className="hint-text">Pick a friend. Your boards for each friend are kept separately.</p>
         <div className="friend-grid">
           {state.players
             .filter((player) => player.id !== me.id)
@@ -113,7 +88,7 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
       <section className="investigate">
         <p className="eyebrow">Question sent</p>
         <h1>“{state.turn.question}”</h1>
-        <p className="hint-text">Waiting for {target.name} to answer — your review deck opens next.</p>
+        <p className="hint-text">Waiting for {target.name} to answer on their device…</p>
       </section>
     );
   }
@@ -122,11 +97,7 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
     <section className="investigate">
       <p className="eyebrow">{review ? `Reviewing ${target.name}'s answers` : `Investigating ${target.name}`}</p>
       <h1>{remaining.length} suspects left for {target.name}</h1>
-      {review && (
-        <div className="banner banner-warn">
-          “{review.question}” — {review.answer?.toUpperCase()}
-        </div>
-      )}
+      {review && <div className="banner banner-warn">“{review.question}” — {review.answer?.toUpperCase()}</div>}
       <div className="board-summary">
         {state.players
           .filter((player) => player.id !== me.id)
@@ -138,7 +109,7 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
       </div>
 
       <div className="mode-tabs">
-        <button className={`btn btn-small ${mode === 'swipe' ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setMode('swipe')}>Swipe deck</button>
+        <button className={`btn btn-small ${mode === 'board' ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setMode('board')}>Board</button>
         {isActive && (
           <button className={`btn btn-small ${mode === 'ask' ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setMode('ask')}>Ask a question</button>
         )}
@@ -150,12 +121,10 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
             <button className={`btn btn-small ${questionKind === 'person' ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setQuestionKind('person')}>About them</button>
             <button className={`btn btn-small ${questionKind === 'food' ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setQuestionKind('food')}>About food</button>
           </div>
-          {usefulQuestions.filter((question) => (questionKind === 'food' ? question.trait === 'food' : question.trait !== 'food')).length === 0 ? (
-            <p className="hint-text">No useful questions left here — every remaining card has the same answer. Try the other tab or keep swiping.</p>
+          {visibleQuestions.length === 0 ? (
+            <p className="hint-text">No useful questions left here — try the other tab or the board.</p>
           ) : (
-            usefulQuestions
-              .filter((question) => (questionKind === 'food' ? question.trait === 'food' : question.trait !== 'food'))
-              .map((question) => (
+            visibleQuestions.map((question) => (
               <button key={question.id} className="question-option" onClick={() => void post('ask', { questionId: question.id })}>
                 {question.label}
               </button>
@@ -174,64 +143,39 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
             </button>
           </div>
         </div>
-      ) : top ? (
+      ) : (
         <>
           <div className="swipe-meta">
-            <span>{seen.length} of {state.board.length} reviewed</span>
+            <span>Tap a card to rule it out. Watch the TV for the large version.</span>
             <button className="btn btn-ghost btn-small" disabled={history.length === 0} onClick={() => void undo()}>↶ Undo</button>
           </div>
-          <div
-            className="swipe-card"
-            style={{ transform: `translateX(${dragX}px) rotate(${dragX / 24}deg)` }}
-            onPointerDown={pointerDown}
-            onPointerMove={(event) => { if (startX.current !== null) setDragX(event.clientX - startX.current); }}
-            onPointerUp={pointerUp}
-            onPointerCancel={() => { startX.current = null; setDragX(0); }}
-          >
-            <CardImage card={top} size={280} />
-            <span className="swipe-stamp left" style={{ opacity: dragX < -20 ? Math.min(-dragX / 90, 1) : 0 }}>DISCARD</span>
-            <span className="swipe-stamp right" style={{ opacity: dragX > 20 ? Math.min(dragX / 90, 1) : 0 }}>KEEP</span>
-            <div className="swipe-name">{top.name}</div>
-            {top.category !== 'person' && <div className="swipe-description">{top.description}</div>}
+          <div className="phone-board">
+            {state.board.map((card) => {
+              const out = eliminated.includes(card.id);
+              return (
+                <button
+                  key={card.id}
+                  className={`phone-card ${out ? 'out' : ''} ${card.row === 0 ? 'row-top' : card.row === 1 ? 'row-middle' : 'row-bottom'}`}
+                  title={`${card.name} — ${card.description}`}
+                  onClick={() => void ruleOut(card, out)}
+                >
+                  <CardImage card={card} size={52} />
+                  <span>{card.name}</span>
+                </button>
+              );
+            })}
           </div>
-          <div className="swipe-buttons">
-            <button className="btn btn-reject" onClick={() => void swipe(top, false)}>✕ Discard</button>
-            <button className="btn btn-accept" onClick={() => void swipe(top, true)}>✓ Keep</button>
-          </div>
-        </>
-      ) : (
-        <div className="all-reviewed">
-          <strong>{remaining.length} suspects left for {target.name}.</strong>
-          {remaining.length === 1 ? (
-            <>
-              <CardImage card={remaining[0]} size={140} />
-              <p>{remaining[0].name}</p>
+          {remaining.length === 1 && (
+            <div className="guess-ready">
+              <p>One suspect left: <strong>{remaining[0].name}</strong></p>
               {isActive ? (
                 <button className="btn btn-primary btn-xl" onClick={() => setConfirm(remaining[0])}>Guess this character</button>
               ) : (
                 <p className="hint-text">You can guess on your next turn.</p>
               )}
-            </>
-          ) : (
-            <p className="hint-text">You've reviewed this deck. Ask another question on your turn or review your discards.</p>
+            </div>
           )}
-          <button className="btn btn-ghost btn-small" onClick={() => setShowDiscards((value) => !value)}>
-            {showDiscards ? 'Hide discards' : `Review discards (${eliminated.length})`}
-          </button>
-        </div>
-      )}
-
-      {showDiscards && (
-        <div className="ruled-out">
-          <div className="suspect-grid compact">
-            {state.board.filter((card) => eliminated.includes(card.id)).map((card) => (
-              <button key={card.id} className="suspect-tile out" onClick={() => target && void post('eliminate', { targetId: target.id, cardId: card.id, keep: true })}>
-                <CardImage card={card} size={40} />
-                <span>{card.name}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+        </>
       )}
 
       {confirm && target && (

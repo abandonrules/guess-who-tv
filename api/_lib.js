@@ -329,6 +329,30 @@ export function nextTurn(room) {
   advanceTurn(room);
 }
 
+// Rooms created by an earlier deployment lack newer fields. Fill them in so a live game
+// still loads after an upgrade instead of throwing on Object.entries/map.
+export function migrateRoom(room) {
+  room.board ??= [];
+  room.foundIds ??= [];
+  room.turn ??= { targetId: null, question: null, questionId: null, custom: false, awaitingAnswer: false, answer: null };
+  room.review ??= null;
+  room.cardFoods ??= {};
+  room.foodBadges ??= {};
+  room.players ??= [];
+  for (const player of room.players) {
+    player.boards ??= {};
+    player.found ??= false;
+    player.isAI ??= false;
+    player.favoriteFood ??= null;
+    player.characterId ??= null;
+    player.humanName ??= player.name;
+    player.score ??= 0;
+    player.traits ??= { glasses: false, hat: false, beard: false };
+    player.category ??= 'person';
+  }
+  return room;
+}
+
 export function publicState(room) {
   let ownerId = room.players[room.activeIndex]?.id ?? null;
   let targetId = room.turn.targetId ?? null;
@@ -350,7 +374,7 @@ export function publicState(room) {
     turn: { ...room.turn },
     review: room.review ? { ...room.review } : null,
     foodBadges: Object.fromEntries(
-      Object.entries(room.foodBadges).map(([id, badges]) => [id, badges.map((badge) => ({ ...badge }))]),
+      Object.entries(room.foodBadges ?? {}).map(([id, badges]) => [id, badges.map((badge) => ({ ...badge }))]),
     ),
     publicBoard: {
       ownerId,
@@ -381,6 +405,6 @@ export function privateState(player) {
     youName: player.humanName ?? player.name,
     favoriteFood: player.favoriteFood ?? null,
     secretCharacterId: player.characterId,
-    boards: Object.fromEntries(Object.entries(player.boards).map(([id, list]) => [id, [...list]])),
+    boards: Object.fromEntries(Object.entries(player.boards ?? {}).map(([id, list]) => [id, [...list]])),
   };
 }

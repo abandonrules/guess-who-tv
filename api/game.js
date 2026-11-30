@@ -20,6 +20,7 @@ import {
   nextTurn,
   publicState,
   privateState,
+  migrateRoom,
 } from './_lib.js';
 
 function response(room, player) {
@@ -52,6 +53,7 @@ export default async function handler(req, res) {
       if (!code) throw new GameError('Missing room code.');
       const room = await readRoom(code);
       if (!room) return sendJson(res, 404, { error: 'Room not found. Check the code and try again.' });
+      migrateRoom(room);
       const since = Number(url.searchParams.get('since') ?? 0) || 0;
       if (room.version <= since) return sendJson(res, 200, { version: room.version, unchanged: true });
       return sendJson(res, 200, response(room, findPlayerByToken(room, token)));
@@ -64,6 +66,7 @@ export default async function handler(req, res) {
     const roomCode = String(body.code ?? code).trim().toUpperCase();
     const room = action === 'create' ? null : await readRoom(roomCode);
     if (!room && action !== 'create') throw new GameError('Room not found. Check the code and try again.');
+    if (room) migrateRoom(room);
     const player = room ? findPlayerByToken(room, String(body.token ?? token)) : null;
 
     if (action === 'create') {

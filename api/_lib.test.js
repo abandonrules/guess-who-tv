@@ -15,6 +15,7 @@ import {
   nextTurn,
   publicState,
   privateState,
+  migrateRoom,
   BOARD_SIZE,
 } from './_lib.js';
 
@@ -166,6 +167,15 @@ test('a redeal keeps scores but clears boards, found marks and reassigns identit
   assert.deepEqual(players[0].boards, {});
   assert.equal(room.foundIds.length, 0);
   assert.notDeepEqual(players.map((player) => player.characterId), before);
+});
+
+test('rooms from older deployments gain the fields the current UI needs', () => {
+  const room = createRoom('OLD');
+  room.players.push({ id: 'p1', name: 'Sam' });
+  migrateRoom(room);
+  assert.deepEqual(publicState(room).foodBadges, {});
+  assert.deepEqual(privateState(room.players[0]).boards, {});
+  assert.equal(room.players[0].favoriteFood, null);
 });
 
 test('tokens still identify players for reconnects', () => {

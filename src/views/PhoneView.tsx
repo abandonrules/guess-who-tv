@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { FOODS, foodById } from '../../shared/foods.js';
+import { foodById } from '../../shared/foods.js';
 import { useGame } from '../useGame';
 import { Avatar } from '../components/Avatar';
 import { PhotoInput } from '../components/PhotoInput';
@@ -19,6 +19,15 @@ export function PhoneView({ code }: { code: string }) {
   const [selectedCharacterId, setSelectedCharacterId] = useState<string | null>(null);
   const [useUpload, setUseUpload] = useState(false);
   const [favoriteFood, setFavoriteFood] = useState<string | null>(null);
+  const [pickSeed] = useState(() => {
+    const key = `gw:pick:${code}`;
+    let seed = sessionStorage.getItem(key);
+    if (!seed) {
+      seed = crypto.randomUUID();
+      sessionStorage.setItem(key, seed);
+    }
+    return seed;
+  });
   const { state, mine, error, online, post } = useGame(code, token);
 
   useEffect(() => {
@@ -26,7 +35,7 @@ export function PhoneView({ code }: { code: string }) {
     let alive = true;
     const load = async () => {
       try {
-        const res = await fetch(`/api/gallery?code=${encodeURIComponent(code)}`, { cache: 'no-store' });
+        const res = await fetch(`/api/gallery?code=${encodeURIComponent(code)}&seed=${encodeURIComponent(pickSeed)}`, { cache: 'no-store' });
         if (res.ok && alive) setGallery(await res.json());
       } catch {
         // retry on next tick
@@ -35,7 +44,7 @@ export function PhoneView({ code }: { code: string }) {
     void load();
     const timer = window.setInterval(load, 2000);
     return () => { alive = false; window.clearInterval(timer); };
-  }, [code, token]);
+  }, [code, token, pickSeed]);
 
   useEffect(() => {
     if (token && state && !mine) {
@@ -110,7 +119,7 @@ export function PhoneView({ code }: { code: string }) {
         )}
         <p className="field-label">Your favourite food (keep it secret)</p>
         <div className="food-picker">
-          {FOODS.map((food) => (
+          {(gallery?.foods ?? []).map((food) => (
             <button
               key={food.id}
               className={`food-choice ${favoriteFood === food.id ? 'selected' : ''}`}

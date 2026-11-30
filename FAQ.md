@@ -1,5 +1,9 @@
 # FAQ — Guess Who TV Party
 
+**Q: What do I pick when I join?**
+A: Five randomly chosen cards and five randomly chosen foods. Cards and foods already taken by
+other players are not shown, and your five options stay the same while you're on the join screen.
+
 **Q: Can I play alone against AI players?**
 A: Yes. In the TV lobby, tap **+ Add AI player** as many times as you like. Each AI picks an
 unclaimed character and plays automatically: it asks questions, answers truthfully about its own

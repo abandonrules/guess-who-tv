@@ -85,6 +85,7 @@ export interface GalleryCharacter extends CharacterCard {}
 
 export interface Gallery {
   characters: GalleryCharacter[];
+  foods: { id: string; label: string; emoji: string }[];
 }
 
 export const photoUrl = (id: string | null): string | null => {

@@ -3,173 +3,222 @@ import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { useGame } from '../useGame';
 import { Avatar } from '../components/Avatar';
 import { PhotoInput } from '../components/PhotoInput';
-import { boardCards, isFound, isOut, type BoardCard } from '../board';
-import { photoUrl, type GameResponse, type Gallery, type PublicPlayer, type RoomState } from '../types';
+import { cardById } from '../board';
+import { QUESTIONS } from '../../shared/questions.js';
+import { photoUrl, type BoardCard, type GameResponse, type Gallery, type PlayerState, type PrivateState, type RoomState } from '../types';
 
 type Post = (action: string, payload?: Record<string, unknown>) => Promise<GameResponse>;
 
 const storageKey = (code: string) => `gw:${code}`;
 
-function TurnView({
-  state,
-  me,
-  active,
-  result,
-  post,
-}: {
-  state: RoomState;
-  me: PublicPlayer;
-  active: PublicPlayer;
-  result: 'correct' | 'wrong' | null;
-  post: Post;
-}) {
-  const [seen, setSeen] = useState<string[]>([]);
-  const [drag, setDrag] = useState(0);
-  const startX = useRef<number | null>(null);
+function CardImage({ card, size = 56 }: { card: BoardCard; size?: number }) {
+  const url = photoUrl(card.photoId);
+  if (url) return <img className="card-image" style={{ width: size, height: size }} src={url} alt={card.name} />;
+  return <div className="card-image card-blank" style={{ width: size, height: size }}>{card.name.slice(0, 1).toUpperCase()}</div>;
+}
+
+function OwnCard({ state, mine }: { state: RoomState; mine: PrivateState }) {
+  const card = cardById(state, mine.secretCharacterId);
+  return (
+    <div className="own-card">
+      {card ? <CardImage card={card} size={68} /> : <div className="card-blank">?</div>}
+      <div>
+        <strong>{card?.name ?? 'Your card'}</strong>
+        <span>Your secret character — only you can see this.</span>
+      </div>
+    </div>
+  );
+}
+
+function AnswerPanel({ state, post }: { state: RoomState; post: Post }) {
+  return (
+    <section className="waiting-panel">
+      <p className="eyebrow">Question for you</p>
+      <h1>{state.turn.question}</h1>
+      <p className="hint-text">Answer truthfully — only the asker sees the result.</p>
+      <div className="answer-buttons">
+        <button className="btn btn-accept btn-xl" onClick={() => void post('answer', { answer: 'yes' })}>Yes</button>
+        <button className="btn btn-reject btn-xl" onClick={() => void post('answer', { answer: 'no' })}>No</button>
+      </div>
+    </section>
+  );
+}
+
+function Investigate({ state, mine, me, post }: { state: RoomState; mine: PrivateState; me: PlayerState; post: Post }) {
+  const [mode, setMode] = useState<'board' | 'question' | 'accuse'>('board');
+  const [custom, setCustom] = useState('');
   const [confirm, setConfirm] = useState<BoardCard | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dragX, setDragX] = useState(0);
+  const startX = useRef<number | null>(null);
+  const applied = useRef<string | null>(null);
+
+  const target = state.players.find((player) => player.id === state.turn.targetId) ?? null;
+  const eliminated = target ? mine.boards[target.id] ?? [] : [];
+  const remaining = state.board.filter((card) => !eliminated.includes(card.id));
+  const key = `${state.round}:${target?.id}:${state.turn.questionId}:${state.turn.answer}`;
+  const canApply = Boolean(target && state.turn.questionId && state.turn.answer);
 
   useEffect(() => {
-    setSeen([]);
-    setDrag(0);
-  }, [state.activeIndex, state.round]);
+    if (!canApply || applied.current === key) return;
+    applied.current = key;
+    void post('apply-question', { targetId: target?.id });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, canApply]);
 
-  const cards = boardCards(state);
-  const deck = cards.filter(
-    (card) => card.id !== me.id && !isOut(card, active) && !seen.includes(card.id),
-  );
-  const top = deck[0] ?? null;
-  const remaining = cards.filter((card) => !isOut(card, active)).length;
-  const found = result === 'correct' ? cards.find((card) => card.id === active.guess) : null;
+  useEffect(() => {
+    setMode('board');
+    setConfirm(null);
+  }, [state.turn.targetId]);
 
-  const doSwipe = async (keep: boolean) => {
-    if (!top || active.solved) return;
-    setSeen((current) => [...current, top.id]);
-    setDrag(0);
-    try {
-      await post('swipe', { cardId: top.id, keep });
-    } catch {
-      // The next poll restores the authoritative board.
-    }
+  const ruleOut = async (card: BoardCard, keep: boolean) => {
+    if (!target) return;
+    await post('eliminate', { targetId: target.id, cardId: card.id, keep });
   };
 
-  const pointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const pointerDown = (event: ReactPointerEvent<HTMLButtonElement>, id: string) => {
     startX.current = event.clientX;
+    setDragId(id);
     event.currentTarget.setPointerCapture(event.pointerId);
   };
-  const pointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (startX.current !== null) setDrag(event.clientX - startX.current);
-  };
-  const pointerUp = () => {
+  const pointerUp = (card: BoardCard) => {
     if (startX.current === null) return;
-    const distance = drag;
+    const distance = dragX;
     startX.current = null;
-    if (distance < -80) void doSwipe(false);
-    else if (distance > 80) void doSwipe(true);
-    else setDrag(0);
+    setDragId(null);
+    setDragX(0);
+    if (Math.abs(distance) > 60) void ruleOut(card, distance > 0);
   };
+
+  if (!target) {
+    return (
+      <section className="investigate">
+        <p className="eyebrow">Your turn</p>
+        <h1>Who are you investigating?</h1>
+        <p className="hint-text">Pick a friend. Your deductions about each friend are kept separately.</p>
+        <div className="friend-grid">
+          {state.players
+            .filter((player) => player.id !== me.id)
+            .map((player) => (
+              <button key={player.id} className="friend-tile" onClick={() => void post('select-target', { targetId: player.id })}>
+                <Avatar player={player} size={54} />
+                <strong>{player.name}</strong>
+                <small>{player.found ? 'found' : `${mine.boards[player.id]?.length ?? 0} ruled out`}</small>
+              </button>
+            ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (state.turn.awaitingAnswer) {
+    return (
+      <section className="investigate">
+        <p className="eyebrow">Question sent</p>
+        <h1>“{state.turn.question}”</h1>
+        <p className="hint-text">Waiting for {target.name} to answer on their device…</p>
+      </section>
+    );
+  }
 
   return (
-    <div className="turn-view">
-      <header className="phone-header">
-        <p className="eyebrow">Your turn · Round {state.round}</p>
-        <h1>Who are you?</h1>
-        <p className="hint-text">
-          You secretly have another player's card. Ask yes/no questions, swipe away everyone it
-          can't be, then tap your guess on the board.
-        </p>
-      </header>
-
-      {result === 'correct' && (
-        <div className="banner banner-success">
-          <strong>🎉 You got it — you're {found?.name ?? 'them'}!</strong>
-          <button className="btn btn-primary btn-small" onClick={() => void post('next')}>Next player →</button>
+    <section className="investigate">
+      <p className="eyebrow">Investigating {target.name}</p>
+      <h1>{remaining.length} suspects left</h1>
+      {state.turn.question && (
+        <div className="banner banner-warn">
+          “{state.turn.question}” — {state.turn.answer?.toUpperCase()}
         </div>
       )}
-      {result === 'wrong' && (
-        <div className="banner banner-warn">Nope — that card is out. Keep going!</div>
-      )}
+      <div className="board-summary">
+        {state.players
+          .filter((player) => player.id !== me.id)
+          .map((player) => (
+            <span key={player.id} className={player.id === target.id ? 'active' : ''}>
+              {player.name}: {state.board.length - (mine.boards[player.id]?.length ?? 0)}
+            </span>
+          ))}
+      </div>
 
-      <section className="swipe-section">
-        <div className="swipe-meta">
-          <span>{remaining} cards still possible</span>
-          <span>{seen.length} reviewed</span>
-        </div>
-        {top && !active.solved ? (
-          <>
-            <div
-              className="swipe-card"
-              style={{ transform: `translateX(${drag}px) rotate(${drag / 24}deg)`, opacity: 1 - Math.min(Math.abs(drag) / 220, 0.5) }}
-              onPointerDown={pointerDown}
-              onPointerMove={pointerMove}
-              onPointerUp={pointerUp}
-              onPointerCancel={() => { startX.current = null; setDrag(0); }}
-            >
-              {top.photoId ? (
-                <img src={`/api/photo?id=${encodeURIComponent(top.photoId)}`} alt={top.name} draggable={false} />
-              ) : (
-                <div className="swipe-blank">{top.name.slice(0, 1).toUpperCase()}</div>
-              )}
-              <span className="swipe-stamp left" style={{ opacity: drag < -20 ? Math.min(-drag / 90, 1) : 0 }}>NOT ME</span>
-              <span className="swipe-stamp right" style={{ opacity: drag > 20 ? Math.min(drag / 90, 1) : 0 }}>KEEP</span>
-              <div className="swipe-name">{top.name}</div>
-              {top.type === 'character' && <div className="swipe-description">{top.description}</div>}
-            </div>
-            <div className="swipe-buttons">
-              <button className="btn btn-reject" disabled={active.solved} onClick={() => void doSwipe(false)}>✕ Not me</button>
-              <button className="btn btn-accept" disabled={active.solved} onClick={() => void doSwipe(true)}>✓ Could be me</button>
-            </div>
-          </>
-        ) : (
-          <div className="all-reviewed">
-            {active.solved ? 'Answer locked in.' : 'You have reviewed every card — tap a tile below to guess.'}
+      <div className="mode-tabs">
+        <button className={`btn btn-small ${mode === 'board' ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setMode('board')}>Suspects</button>
+        <button className={`btn btn-small ${mode === 'question' ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setMode('question')}>Ask again</button>
+        <button className={`btn btn-small ${mode === 'accuse' ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setMode('accuse')}>Accuse</button>
+      </div>
+
+      {mode === 'question' ? (
+        <div className="question-list">
+          {QUESTIONS.map((question) => (
+            <button key={question.id} className="question-option" onClick={() => void post('ask', { questionId: question.id })}>
+              {question.label}
+            </button>
+          ))}
+          <div className="custom-question">
+            <input className="text-input" placeholder="Or type your own question" value={custom} onChange={(event) => setCustom(event.target.value)} />
+            <button className="btn btn-secondary" disabled={!custom.trim()} onClick={() => { void post('ask', { text: custom }); setCustom(''); }}>Ask</button>
           </div>
-        )}
-      </section>
-
-      <section className="board-section">
-        <h2>Tap a card to guess</h2>
-        <div className="mini-grid">
-          {cards.map((card) => {
-            const out = isOut(card, active);
-            const foundCard = isFound(card) && card.guess === active.guess;
+        </div>
+      ) : mode === 'accuse' ? (
+        <div className="accuse-grid">
+          {state.board.map((card) => {
+            const out = eliminated.includes(card.id);
             return (
-              <button
-                key={card.id}
-                className={`mini-tile ${out ? 'out' : ''} ${foundCard ? 'found' : ''} ${card.type === 'character' ? 'character' : ''}`}
-                disabled={out || active.solved}
-                onClick={() => setConfirm(card)}
-                title={card.description}
-              >
-                <Avatar player={card} size={50} />
+              <button key={card.id} className={`suspect-tile ${out ? 'out' : ''}`} disabled={out || target.found} onClick={() => setConfirm(card)} title={card.description}>
+                <CardImage card={card} />
                 <span>{card.name}</span>
               </button>
             );
           })}
         </div>
-      </section>
+      ) : (
+        <>
+          <p className="hint-text">Tap a card to rule it out. Swipe right to bring it back.</p>
+          <div className="suspect-grid">
+            {remaining.map((card) => (
+              <button
+                key={card.id}
+                className={`suspect-tile ${dragId === card.id ? 'dragging' : ''}`}
+                style={dragId === card.id ? { transform: `translateX(${dragX}px)` } : undefined}
+                onPointerDown={(event) => pointerDown(event, card.id)}
+                onPointerMove={(event) => { if (startX.current !== null) setDragX(event.clientX - startX.current); }}
+                onPointerUp={() => pointerUp(card)}
+                onClick={() => { if (dragId === null) void ruleOut(card, false); }}
+                title={card.description}
+              >
+                <CardImage card={card} />
+                <span>{card.name}</span>
+              </button>
+            ))}
+          </div>
+          {eliminated.length > 0 && (
+            <div className="ruled-out">
+              <p className="field-label">Ruled out — tap to restore</p>
+              <div className="suspect-grid compact">
+                {state.board.filter((card) => eliminated.includes(card.id)).map((card) => (
+                  <button key={card.id} className="suspect-tile out" onClick={() => void ruleOut(card, true)}>
+                    <CardImage card={card} size={40} />
+                    <span>{card.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
 
       {confirm && (
         <div className="modal-backdrop" onClick={() => setConfirm(null)}>
           <div className="modal" onClick={(event) => event.stopPropagation()}>
-            <p className="eyebrow">Lock in your guess</p>
-            <Avatar player={confirm} size={92} />
+            <p className="eyebrow">Accuse {target.name}</p>
+            <CardImage card={confirm} size={92} />
             <h3>{confirm.name}</h3>
-            <p>If you're wrong, that card is ruled out and you keep your turn.</p>
-            <button
-              className="guess-check"
-              aria-label={`Guess ${confirm.name}`}
-              onClick={() => {
-                setConfirm(null);
-                void post('guess', { cardId: confirm.id });
-              }}
-            >
-              ✓
-            </button>
+            <p>A correct accusation scores a point. A wrong one ends your turn.</p>
+            <button className="guess-check" aria-label={`Accuse ${confirm.name}`} onClick={() => { setConfirm(null); void post('accuse', { targetId: target.id, cardId: confirm.id }); }}>✓</button>
             <button className="btn btn-ghost btn-small" onClick={() => setConfirm(null)}>Cancel</button>
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -182,7 +231,7 @@ export function PhoneView({ code }: { code: string }) {
   const [gallery, setGallery] = useState<Gallery | null>(null);
   const [selectedCharacterId, setSelectedCharacterId] = useState<string | null>(null);
   const [useUpload, setUseUpload] = useState(false);
-  const { state, you, youName, result, error, online, post } = useGame(code, token);
+  const { state, mine, error, online, post } = useGame(code, token);
 
   useEffect(() => {
     if (token) return;
@@ -192,23 +241,20 @@ export function PhoneView({ code }: { code: string }) {
         const res = await fetch(`/api/gallery?code=${encodeURIComponent(code)}`, { cache: 'no-store' });
         if (res.ok && alive) setGallery(await res.json());
       } catch {
-        // Keep the last gallery and try again on the next tick.
+        // retry on next tick
       }
     };
     void load();
     const timer = window.setInterval(load, 2000);
-    return () => {
-      alive = false;
-      window.clearInterval(timer);
-    };
+    return () => { alive = false; window.clearInterval(timer); };
   }, [code, token]);
 
   useEffect(() => {
-    if (token && state && !you) {
+    if (token && state && !mine) {
       localStorage.removeItem(storageKey(code));
       setToken(null);
     }
-  }, [token, state, you, code]);
+  }, [token, state, mine, code]);
 
   const join = async () => {
     setJoining(true);
@@ -236,22 +282,15 @@ export function PhoneView({ code }: { code: string }) {
     </main>
   );
 
-  if (!token || !state) {
+  if (!token || !state || !mine) {
     return shell(
       <section className="join-panel">
         <p className="eyebrow">Room {code}</p>
         <h1>Join the game</h1>
-        <p className="hint-text">Add your name, then pick the person or animal that will represent you on the TV.</p>
+        <p className="hint-text">Add your name, then pick the person or animal that will be your secret character.</p>
         <label className="field-label" htmlFor="player-name">Your name</label>
-        <input
-          id="player-name"
-          className="text-input"
-          maxLength={24}
-          placeholder="e.g. Sam"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <p className="field-label">Pick your photo</p>
+        <input id="player-name" className="text-input" maxLength={40} placeholder="e.g. Sam" value={name} onChange={(event) => setName(event.target.value)} />
+        <p className="field-label">Pick your secret character</p>
         {gallery && gallery.characters.length > 0 ? (
           <div className="photo-picker">
             {gallery.characters.map((character) => {
@@ -262,11 +301,7 @@ export function PhoneView({ code }: { code: string }) {
                   className={`photo-choice ${selectedCharacterId === character.id ? 'selected' : ''}`}
                   disabled={character.claimed}
                   title={character.description}
-                  onClick={() => {
-                    setSelectedCharacterId(character.id);
-                    setPhotoId(character.photoId);
-                    setPreview(url);
-                  }}
+                  onClick={() => { setSelectedCharacterId(character.id); setPhotoId(character.photoId); setPreview(url); }}
                 >
                   {url ? <img src={url} alt={character.name} /> : <span>{character.name.slice(0, 1).toUpperCase()}</span>}
                   <small>{character.name}</small>
@@ -284,50 +319,30 @@ export function PhoneView({ code }: { code: string }) {
           </button>
         )}
         {(useUpload || !gallery?.characters.length) && (
-          <PhotoInput
-            preview={preview}
-            onUploaded={(id, url) => {
-              setSelectedCharacterId(null);
-              setPhotoId(id);
-              setPreview(url);
-            }}
-          />
+          <PhotoInput preview={preview} onUploaded={(id, url) => { setSelectedCharacterId(null); setPhotoId(id); setPreview(url); }} />
         )}
         {selectedCharacterId && (
-          <p className="fineprint">
-            On the TV you'll be <strong>{gallery?.characters.find((c) => c.id === selectedCharacterId)?.name}</strong>.
-          </p>
-        )}
-        {gallery && gallery.takenPhotos.length > 0 && (
-          <p className="fineprint">Already chosen: {gallery.takenPhotos.map((p) => p.name).join(', ')}</p>
+          <p className="fineprint">Your secret character will be <strong>{gallery?.characters.find((c) => c.id === selectedCharacterId)?.name}</strong>.</p>
         )}
         <button className="btn btn-primary btn-xl" disabled={joining || !name.trim() || !photoId} onClick={() => void join()}>
           {joining ? 'Joining…' : 'Join game →'}
         </button>
-        <p className="fineprint">Your photo is shared on the TV. Your secret role is never shown there.</p>
       </section>,
     );
   }
 
-  const me = state.players.find((p) => p.id === you) ?? null;
-  if (!me) {
-    return shell(
-      <section className="join-panel">
-        <h1>Finding you…</h1>
-        <p className="hint-text">Reconnecting to room {code}.</p>
-      </section>,
-    );
+  const mePlayer = state.players.find((player) => player.id === mine.playerId) ?? null;
+  if (!mePlayer) {
+    return shell(<section className="waiting-panel"><h1>Finding you…</h1></section>);
   }
 
   if (state.phase === 'lobby') {
     return shell(
       <section className="waiting-panel">
         <p className="eyebrow">You're in!</p>
-        <h1>Hi {youName ?? me.name} 👋</h1>
-        <Avatar player={me} size={88} />
-        <p className="hint-text">
-          {youName && youName !== me.name ? `You're playing as ${me.name}. ` : ''}Waiting for the TV to start…
-        </p>
+        <h1>Hi {mine.youName} 👋</h1>
+        <OwnCard state={state} mine={mine} />
+        <p className="hint-text">Waiting for the TV to start…</p>
         <div className="waiting-list">
           {state.players.map((player) => (
             <div key={player.id} className="waiting-row">
@@ -337,50 +352,46 @@ export function PhoneView({ code }: { code: string }) {
             </div>
           ))}
         </div>
-        {me.isHost && (
-          <button className="btn btn-primary btn-xl" onClick={() => void post('start')}>Start game →</button>
-        )}
+        {mePlayer.isHost && <button className="btn btn-primary btn-xl" onClick={() => void post('start')}>Start game →</button>}
       </section>,
     );
   }
 
   if (state.phase === 'finished') {
-    const winner = state.players.find((p) => p.id === state.winnerId);
+    const winner = state.players.find((player) => player.id === state.winnerId);
     return shell(
       <section className="waiting-panel">
-        <p className="eyebrow">Round {state.round} complete</p>
+        <p className="eyebrow">Game over</p>
         <h1>🏆 {winner?.name ?? 'Nobody'} wins!</h1>
         <div className="waiting-list">
           {state.players.map((player) => (
-            <div key={player.id} className="waiting-row">
-              <Avatar player={player} size={34} />
-              <span>{player.name}</span>
-              <strong>{player.score} pts</strong>
-            </div>
+            <div key={player.id} className="waiting-row"><Avatar player={player} size={34} /><span>{player.name}</span><strong>{player.score} pts</strong></div>
           ))}
         </div>
-        <button className="btn btn-primary btn-xl" onClick={() => void post('reset')}>Play another round</button>
+        <button className="btn btn-primary btn-xl" onClick={() => void post('reset')}>Play again</button>
       </section>,
     );
   }
 
   const active = state.players[state.activeIndex];
-  if (!active) return shell(<p>Waiting for the game…</p>);
+  const isAsking = active?.id === mePlayer.id;
+  const isTarget = state.turn.targetId === mePlayer.id && state.turn.awaitingAnswer;
 
-  if (active.id !== me.id) {
-    return shell(
-      <section className="waiting-panel">
-        <p className="eyebrow">Not your turn yet</p>
-        <h1>It's {active.name}'s turn</h1>
-        <Avatar player={active} size={88} />
-        <p className="hint-text">Watch the TV to follow along. You'll be up next.</p>
-        <div className="your-card">
-          <Avatar player={me} size={48} />
-          <div><strong>{me.name}</strong><span>Your own card — your secret identity is hidden.</span></div>
-        </div>
-      </section>,
-    );
-  }
-
-  return shell(<TurnView state={state} me={me} active={active} result={result} post={post} />);
+  return shell(
+    <div className="turn-view">
+      <OwnCard state={state} mine={mine} />
+      {isTarget ? (
+        <AnswerPanel state={state} post={post} />
+      ) : isAsking ? (
+        <Investigate state={state} mine={mine} me={mePlayer} post={post} />
+      ) : (
+        <section className="waiting-panel">
+          <p className="eyebrow">Not your turn</p>
+          <h1>{active?.name} is investigating</h1>
+          <p className="hint-text">Watch the TV. You'll be up next.</p>
+          {state.turn.question && <div className="banner banner-warn">“{state.turn.question}”</div>}
+        </section>
+      )}
+    </div>,
+  );
 }

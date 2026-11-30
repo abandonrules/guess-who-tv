@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { questionById, matchesQuestion } from '../shared/questions.js';
 
 export class GameError extends Error {
   constructor(message) {
@@ -9,14 +10,12 @@ export class GameError extends Error {
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MAX_PLAYERS = 20;
-const MAX_NAME = 24;
-export const BOARD_SIZE = 31; // three TV rows of 7 + 10 + 14
+export const BOARD_SIZE = 31; // 7 + 10 + 14
+const WIN_SCORE = 2;
 
 export function newCode(length = 4) {
   let code = '';
-  for (let i = 0; i < length; i += 1) {
-    code += CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)];
-  }
+  for (let i = 0; i < length; i += 1) code += CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)];
   return code;
 }
 
@@ -37,18 +36,13 @@ function shuffled(items) {
   return copy;
 }
 
-// Everyone is secretly assigned another player's card. A derangement guarantees
-// nobody is assigned their own card, so the question "who am I?" is never trivial.
 function derangement(ids) {
-  if (ids.length < 2) return {};
+  if (ids.length < 2) return ids.slice();
   for (let attempt = 0; attempt < 100; attempt += 1) {
     const perm = shuffled(ids);
-    if (perm.every((id, i) => id !== ids[i])) {
-      return Object.fromEntries(ids.map((id, i) => [id, perm[i]]));
-    }
+    if (perm.every((id, i) => id !== ids[i])) return perm;
   }
-  const cyclic = ids.slice(1).concat(ids[0]);
-  return Object.fromEntries(ids.map((id, i) => [id, cyclic[i]]));
+  return ids.slice(1).concat(ids[0]);
 }
 
 export function createRoom(code = newCode(), backgroundPhotoId = null) {
@@ -61,16 +55,21 @@ export function createRoom(code = newCode(), backgroundPhotoId = null) {
     winnerId: null,
     hostId: null,
     players: [],
-    characters: [],
+    board: [],
+    foundIds: [],
+    turn: emptyTurn(),
     backgroundPhotoId,
-    secrets: {},
     createdAt: Date.now(),
   };
 }
 
-export function addPlayer(room, name, photoId, characterId = null, humanName = null, characterDescription = null) {
+function emptyTurn() {
+  return { targetId: null, question: null, questionId: null, custom: false, awaitingAnswer: false, answer: null };
+}
+
+export function addPlayer(room, name, photoId, characterId = null, humanName = null, characterDescription = null, traits = null, category = null) {
   if (room.phase !== 'lobby') throw new GameError('This game has already started.');
-  const cleanName = String(name ?? '').trim().slice(0, MAX_NAME);
+  const cleanName = String(name ?? '').trim().slice(0, 40);
   if (!cleanName) throw new GameError('Please enter your name.');
   if (room.players.length >= MAX_PLAYERS) throw new GameError('The room is full.');
   const player = {
@@ -80,12 +79,12 @@ export function addPlayer(room, name, photoId, characterId = null, humanName = n
     characterId,
     humanName,
     characterDescription,
+    traits: traits ?? { glasses: false, hat: false, beard: false },
+    category: category ?? 'person',
     token: newToken(),
     score: 0,
-    eliminated: [],
-    guess: null,
-    solved: false,
-    result: null,
+    boards: {},
+    found: false,
   };
   room.players.push(player);
   if (!room.hostId) room.hostId = player.id;
@@ -99,33 +98,59 @@ export function findPlayerByToken(room, token) {
 
 export function updateProfile(room, player, name, photoId) {
   if (room.phase !== 'lobby') throw new GameError('Profiles are locked once the game starts.');
-  const cleanName = String(name ?? '').trim().slice(0, MAX_NAME);
+  const cleanName = String(name ?? '').trim().slice(0, 40);
   if (!cleanName) throw new GameError('Please enter your name.');
   player.name = cleanName;
   if (typeof photoId === 'string' && photoId) player.photoId = photoId;
 }
 
-export function startRound(room, isReset = false, characters = []) {
-  if (room.players.length < 2) throw new GameError('At least 2 players are needed.');
-  room.round = isReset ? room.round + 1 : 1;
-  room.phase = 'playing';
-  room.winnerId = null;
-  room.activeIndex = 0;
-  const slots = Math.max(0, BOARD_SIZE - room.players.length);
-  room.characters = characters.slice(0, slots).map((card) => ({
+function buildBoard(characters) {
+  return characters.slice(0, BOARD_SIZE).map((card, index) => ({
     id: card.id,
     name: card.name,
     description: card.description,
     photoId: card.photoId,
+    category: card.category ?? 'person',
+    traits: card.traits ?? { glasses: false, hat: false, beard: false },
+    row: index < 7 ? 0 : index < 17 ? 1 : 2,
   }));
-  for (const player of room.players) {
-    player.score = 0;
-    player.eliminated = [player.id]; // you already know you are not yourself
-    player.guess = null;
-    player.solved = false;
-    player.result = null;
+}
+
+function dealFreshIdentities(room) {
+  const claimed = room.players.map((p) => p.characterId).filter(Boolean);
+  if (claimed.length < 2) return;
+  const assignments = derangement(claimed);
+  room.players.forEach((player, index) => {
+    const card = room.board.find((entry) => entry.id === assignments[index]);
+    if (!card) return;
+    player.characterId = card.id;
+    player.name = card.name;
+    player.photoId = card.photoId;
+    player.characterDescription = card.description;
+    player.traits = card.traits;
+    player.category = card.category;
+  });
+}
+
+export function startRound(room, { isReset = false, redeal = false, characters = [] } = {}) {
+  if (room.players.length < 2) throw new GameError('At least 2 players are needed.');
+  if (redeal) {
+    room.round += 1;
+    dealFreshIdentities(room);
+  } else {
+    room.round = isReset ? room.round + 1 : 1;
   }
-  room.secrets = derangement(room.players.map((p) => p.id));
+  room.board = buildBoard(characters);
+  room.phase = 'playing';
+  room.winnerId = null;
+  room.activeIndex = 0;
+  room.foundIds = [];
+  room.turn = emptyTurn();
+  for (const player of room.players) {
+    player.score = isReset && !redeal ? 0 : player.score;
+    player.boards = {};
+    player.found = false;
+  }
 }
 
 function activePlayer(room) {
@@ -136,63 +161,113 @@ function assertActive(room, player) {
   if (room.phase !== 'playing') throw new GameError('The game is not in progress.');
   if (!player) throw new GameError('Join the room first.');
   if (activePlayer(room)?.id !== player.id) throw new GameError("It isn't your turn yet.");
-  if (player.solved) throw new GameError('You already found your answer.');
 }
 
-function cardExists(room, cardId) {
-  return room.players.some((p) => p.id === cardId) || room.characters.some((c) => c.id === cardId);
+function requireTarget(room) {
+  const target = room.players.find((p) => p.id === room.turn.targetId);
+  if (!target) throw new GameError('Pick a friend to investigate first.');
+  return target;
 }
 
-export function swipe(room, player, cardId, keep) {
+export function selectTarget(room, player, targetId) {
   assertActive(room, player);
-  if (!cardExists(room, cardId)) throw new GameError('Unknown card.');
-  const index = player.eliminated.indexOf(cardId);
-  if (!keep && index === -1) player.eliminated.push(cardId);
-  if (keep && index !== -1) player.eliminated.splice(index, 1);
+  const target = room.players.find((p) => p.id === targetId);
+  if (!target || target.id === player.id) throw new GameError('Choose another player.');
+  room.turn = { ...emptyTurn(), targetId: target.id };
 }
 
-function finishIfComplete(room) {
-  if (!room.players.every((p) => p.solved)) return;
+export function askQuestion(room, player, questionId, text) {
+  assertActive(room, player);
+  const target = requireTarget(room);
+  const question = questionId ? questionById(String(questionId)) : null;
+  const custom = String(text ?? '').trim().slice(0, 140);
+  if (!question && !custom) throw new GameError('Choose a question or type your own.');
+  room.turn = {
+    ...room.turn,
+    question: question?.label ?? custom,
+    questionId: question?.id ?? null,
+    custom: !question,
+    awaitingAnswer: true,
+    answer: null,
+  };
+  return target.id;
+}
+
+export function answerQuestion(room, player, answer) {
+  if (room.phase !== 'playing' || !room.turn.awaitingAnswer) throw new GameError('No question is waiting for an answer.');
+  if (player?.id !== room.turn.targetId) throw new GameError("It isn't your question to answer.");
+  if (answer !== 'yes' && answer !== 'no') throw new GameError('Answer yes or no.');
+  room.turn.answer = answer;
+  room.turn.awaitingAnswer = false;
+}
+
+export function applyQuestion(room, player, targetId) {
+  assertActive(room, player);
+  if (targetId !== room.turn.targetId) throw new GameError('That board is not being investigated.');
+  if (!room.turn.questionId || !room.turn.answer) throw new GameError('No answered catalogue question to apply.');
+  const question = questionById(room.turn.questionId);
+  if (!question) throw new GameError('Unknown question.');
+  const board = player.boards[targetId] ?? (player.boards[targetId] = []);
+  const answerYes = room.turn.answer === 'yes';
+  for (const card of room.board) {
+    const matches = matchesQuestion(card, question);
+    if (matches !== null && matches !== answerYes && !board.includes(card.id)) board.push(card.id);
+  }
+}
+
+export function eliminate(room, player, targetId, cardId, keep) {
+  assertActive(room, player);
+  if (targetId !== room.turn.targetId) throw new GameError('That board is not being investigated.');
+  if (!room.board.some((card) => card.id === cardId)) throw new GameError('Unknown card.');
+  const board = player.boards[targetId] ?? (player.boards[targetId] = []);
+  const index = board.indexOf(cardId);
+  if (!keep && index === -1) board.push(cardId);
+  if (keep && index !== -1) board.splice(index, 1);
+}
+
+function advanceTurn(room) {
+  const count = room.players.length;
+  for (let step = 1; step <= count; step += 1) {
+    const index = (room.activeIndex + step) % count;
+    if (!room.players[index].found) {
+      room.activeIndex = index;
+      room.turn = emptyTurn();
+      return;
+    }
+  }
+  finish(room);
+}
+
+function finish(room) {
   room.phase = 'finished';
+  room.turn = emptyTurn();
   const best = room.players.reduce((winner, p) => (p.score > winner.score ? p : winner), room.players[0]);
   room.winnerId = best.id;
 }
 
-export function guess(room, player, cardId) {
+export function accuse(room, player, targetId, cardId) {
   assertActive(room, player);
-  if (!cardExists(room, cardId)) throw new GameError('Unknown card.');
-  if (cardId === player.id) throw new GameError("That's your own card!");
+  const target = requireTarget(room);
+  if (targetId !== target.id) throw new GameError('Accuse the player you are investigating.');
+  if (target.found) throw new GameError('That character has already been found.');
+  if (!room.board.some((card) => card.id === cardId)) throw new GameError('Unknown card.');
 
-  if (cardId === room.secrets[player.id]) {
-    player.solved = true;
-    player.guess = cardId;
-    player.result = 'correct';
-    const boardSize = room.players.length + room.characters.length;
-    player.score = Math.max(1, boardSize - player.eliminated.length);
-  } else {
-    player.guess = null;
-    player.result = 'wrong';
-    if (!player.eliminated.includes(cardId)) player.eliminated.push(cardId);
+  const correct = cardId === target.characterId;
+  if (correct) {
+    target.found = true;
+    if (!room.foundIds.includes(target.id)) room.foundIds.push(target.id);
+    player.score += 1;
   }
-  finishIfComplete(room);
-  return player.result;
+  room.turn = emptyTurn();
+
+  if (player.score >= WIN_SCORE) return finish(room);
+  if (room.players.every((p) => p.found)) return; // caller will redeal
+  return advanceTurn(room);
 }
 
 export function nextTurn(room) {
   if (room.phase !== 'playing') throw new GameError('The game is not in progress.');
-  const count = room.players.length;
-  for (let step = 1; step <= count; step += 1) {
-    const index = (room.activeIndex + step) % count;
-    if (!room.players[index].solved) {
-      room.activeIndex = index;
-      const next = room.players[index];
-      next.result = null;
-      return;
-    }
-  }
-  room.phase = 'finished';
-  const best = room.players.reduce((winner, p) => (p.score > winner.score ? p : winner), room.players[0]);
-  room.winnerId = best.id;
+  advanceTurn(room);
 }
 
 export function publicState(room) {
@@ -203,18 +278,27 @@ export function publicState(room) {
     activeIndex: room.activeIndex,
     winnerId: room.winnerId,
     backgroundPhotoId: room.backgroundPhotoId,
-    characters: room.characters.map((card) => ({ ...card })),
+    board: room.board.map((card) => ({ ...card, traits: { ...card.traits } })),
+    foundIds: [...room.foundIds],
+    turn: { ...room.turn },
     players: room.players.map((p) => ({
       id: p.id,
       name: p.name,
       photoId: p.photoId,
-      characterId: p.characterId ?? null,
-      characterDescription: p.characterDescription ?? null,
+      characterId: p.characterId,
       score: p.score,
-      eliminated: [...p.eliminated],
-      guess: p.guess,
-      solved: p.solved,
+      found: p.found,
       isHost: room.hostId === p.id,
     })),
+  };
+}
+
+export function privateState(player) {
+  if (!player) return null;
+  return {
+    playerId: player.id,
+    youName: player.humanName ?? player.name,
+    secretCharacterId: player.characterId,
+    boards: Object.fromEntries(Object.entries(player.boards).map(([id, list]) => [id, [...list]])),
   };
 }

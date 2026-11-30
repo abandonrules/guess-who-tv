@@ -5,6 +5,12 @@ export const STOCK_CHARACTERS = [
     "name": "Bella",
     "description": "A fluffy cat with a pink bow",
     "photoId": "stock:01",
+    "category": "animal",
+    "traits": {
+      "glasses": false,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -12,6 +18,12 @@ export const STOCK_CHARACTERS = [
     "name": "Rex",
     "description": "A friendly dog with floppy ears",
     "photoId": "stock:02",
+    "category": "animal",
+    "traits": {
+      "glasses": false,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -19,6 +31,12 @@ export const STOCK_CHARACTERS = [
     "name": "Hoot",
     "description": "An owl with big round eyes",
     "photoId": "stock:03",
+    "category": "animal",
+    "traits": {
+      "glasses": false,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -26,6 +44,12 @@ export const STOCK_CHARACTERS = [
     "name": "President Ada",
     "description": "A president in a blue sash",
     "photoId": "stock:04",
+    "category": "person",
+    "traits": {
+      "glasses": true,
+      "hat": true,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -33,6 +57,12 @@ export const STOCK_CHARACTERS = [
     "name": "President Grant",
     "description": "A president with a grey beard",
     "photoId": "stock:05",
+    "category": "person",
+    "traits": {
+      "glasses": true,
+      "hat": true,
+      "beard": true
+    },
     "active": true
   },
   {
@@ -40,6 +70,12 @@ export const STOCK_CHARACTERS = [
     "name": "President Lee",
     "description": "A president with glasses and a striped tie",
     "photoId": "stock:06",
+    "category": "person",
+    "traits": {
+      "glasses": true,
+      "hat": true,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -47,6 +83,12 @@ export const STOCK_CHARACTERS = [
     "name": "The pirate",
     "description": "A pirate with an eye patch and red bandana",
     "photoId": "stock:07",
+    "category": "person",
+    "traits": {
+      "glasses": false,
+      "hat": true,
+      "beard": true
+    },
     "active": true
   },
   {
@@ -54,6 +96,12 @@ export const STOCK_CHARACTERS = [
     "name": "The cowboy",
     "description": "A cowboy in a wide-brim hat",
     "photoId": "stock:08",
+    "category": "person",
+    "traits": {
+      "glasses": true,
+      "hat": true,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -61,6 +109,12 @@ export const STOCK_CHARACTERS = [
     "name": "The wizard",
     "description": "A wizard with a pointy hat and long beard",
     "photoId": "stock:09",
+    "category": "person",
+    "traits": {
+      "glasses": true,
+      "hat": true,
+      "beard": true
+    },
     "active": true
   },
   {
@@ -68,6 +122,12 @@ export const STOCK_CHARACTERS = [
     "name": "The knight",
     "description": "A knight in a shiny helmet",
     "photoId": "stock:10",
+    "category": "person",
+    "traits": {
+      "glasses": true,
+      "hat": true,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -75,6 +135,12 @@ export const STOCK_CHARACTERS = [
     "name": "The superhero",
     "description": "A superhero with a cape and mask",
     "photoId": "stock:11",
+    "category": "person",
+    "traits": {
+      "glasses": false,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -82,6 +148,12 @@ export const STOCK_CHARACTERS = [
     "name": "The rock star",
     "description": "A rock star with spiky hair and sunglasses",
     "photoId": "stock:12",
+    "category": "person",
+    "traits": {
+      "glasses": false,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -89,6 +161,12 @@ export const STOCK_CHARACTERS = [
     "name": "The chef",
     "description": "A chef with a tall white hat",
     "photoId": "stock:13",
+    "category": "person",
+    "traits": {
+      "glasses": true,
+      "hat": true,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -96,6 +174,12 @@ export const STOCK_CHARACTERS = [
     "name": "The nurse",
     "description": "A nurse with a white cap",
     "photoId": "stock:14",
+    "category": "person",
+    "traits": {
+      "glasses": true,
+      "hat": true,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -103,6 +187,12 @@ export const STOCK_CHARACTERS = [
     "name": "The teacher",
     "description": "A teacher with glasses holding chalk",
     "photoId": "stock:15",
+    "category": "person",
+    "traits": {
+      "glasses": true,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -110,6 +200,12 @@ export const STOCK_CHARACTERS = [
     "name": "The detective",
     "description": "A detective in a trench coat and fedora",
     "photoId": "stock:16",
+    "category": "person",
+    "traits": {
+      "glasses": true,
+      "hat": true,
+      "beard": true
+    },
     "active": true
   },
   {
@@ -117,6 +213,12 @@ export const STOCK_CHARACTERS = [
     "name": "The astronaut",
     "description": "An astronaut in a white space suit",
     "photoId": "stock:17",
+    "category": "person",
+    "traits": {
+      "glasses": false,
+      "hat": true,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -124,6 +226,12 @@ export const STOCK_CHARACTERS = [
     "name": "The gardener",
     "description": "A gardener with a straw hat",
     "photoId": "stock:18",
+    "category": "person",
+    "traits": {
+      "glasses": true,
+      "hat": true,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -131,6 +239,12 @@ export const STOCK_CHARACTERS = [
     "name": "The hippie",
     "description": "A hippie with round glasses and a flower shirt",
     "photoId": "stock:19",
+    "category": "person",
+    "traits": {
+      "glasses": true,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -138,6 +252,12 @@ export const STOCK_CHARACTERS = [
     "name": "The sailor",
     "description": "A sailor in a striped shirt",
     "photoId": "stock:20",
+    "category": "person",
+    "traits": {
+      "glasses": true,
+      "hat": true,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -145,6 +265,12 @@ export const STOCK_CHARACTERS = [
     "name": "The referee",
     "description": "A referee with a striped jersey and whistle",
     "photoId": "stock:21",
+    "category": "person",
+    "traits": {
+      "glasses": false,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -152,6 +278,12 @@ export const STOCK_CHARACTERS = [
     "name": "A tourist",
     "description": "A tourist with a camera and a bright shirt",
     "photoId": "stock:22",
+    "category": "person",
+    "traits": {
+      "glasses": true,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -159,6 +291,12 @@ export const STOCK_CHARACTERS = [
     "name": "A barista",
     "description": "A barista in an apron holding a coffee cup",
     "photoId": "stock:23",
+    "category": "person",
+    "traits": {
+      "glasses": true,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -166,6 +304,12 @@ export const STOCK_CHARACTERS = [
     "name": "The lamp",
     "description": "A yellow desk lamp",
     "photoId": "stock:24",
+    "category": "object",
+    "traits": {
+      "glasses": false,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -173,6 +317,12 @@ export const STOCK_CHARACTERS = [
     "name": "The teapot",
     "description": "A china teapot with pink flowers",
     "photoId": "stock:25",
+    "category": "object",
+    "traits": {
+      "glasses": false,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -180,6 +330,12 @@ export const STOCK_CHARACTERS = [
     "name": "The umbrella",
     "description": "A red umbrella with a curved handle",
     "photoId": "stock:26",
+    "category": "object",
+    "traits": {
+      "glasses": false,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -187,6 +343,12 @@ export const STOCK_CHARACTERS = [
     "name": "The alarm clock",
     "description": "A round alarm clock with two bells",
     "photoId": "stock:27",
+    "category": "object",
+    "traits": {
+      "glasses": false,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -194,6 +356,12 @@ export const STOCK_CHARACTERS = [
     "name": "The cactus",
     "description": "A potted cactus with pink flowers",
     "photoId": "stock:28",
+    "category": "object",
+    "traits": {
+      "glasses": false,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -201,6 +369,12 @@ export const STOCK_CHARACTERS = [
     "name": "The teddy bear",
     "description": "A brown teddy bear with a red ribbon",
     "photoId": "stock:29",
+    "category": "object",
+    "traits": {
+      "glasses": false,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -208,6 +382,12 @@ export const STOCK_CHARACTERS = [
     "name": "The skateboard",
     "description": "A wooden skateboard with pink wheels",
     "photoId": "stock:30",
+    "category": "object",
+    "traits": {
+      "glasses": false,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   },
   {
@@ -215,6 +395,12 @@ export const STOCK_CHARACTERS = [
     "name": "The bookshelf",
     "description": "A wooden shelf full of colourful books",
     "photoId": "stock:31",
+    "category": "object",
+    "traits": {
+      "glasses": false,
+      "hat": false,
+      "beard": false
+    },
     "active": true
   }
 ];

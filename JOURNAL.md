@@ -1,0 +1,130 @@
+# Journal — Guess Who TV Party
+
+**Question:** build a TV-and-phone deduction game hosted on Vercel under `abandonrules`, with a
+31-card TV board, private phone boards, QR joining, and an admin studio for the card library.
+Started from an empty directory; first commit `a1d3de2`. Current working directory:
+`/home/cmayfield/code/guess-who-tv` (moved here from `~/guess-who-tv` on 2026-11-29 so it lives with
+the other code repositories).
+
+## Setup facts
+
+- Repo: `git@github.com:abandonrules/guess-who-tv.git`, branch `main`.
+- Live site: `https://guesswho.abandonrules.com`; TV short URL `/tv`.
+- Redis database `AbandonRules-GW` on Vercel. `GET /api/health` confirmed `storage: "redis"`,
+  `driver: "ioredis"`, `source: "REDIS_URL"` while it was originally checked.
+- Local dev: `ADMIN_PASSWORD=localpass npm run dev`; Vite on 5173, API on 3001.
+- Node 22, Vite 6, React 19, Express-free Node serverless functions, `ioredis` + `@upstash/redis`.
+- Vercel CLI on this machine is logged out, so deployments were done by the user from their own
+  session; I could only push to `main` and check the deployed URLs.
+- All repeatable smoke scripts and this journal are kept in the repo, not in `/tmp`.
+
+## Blockers, in dependency order
+
+### 1. Realtime transport on Vercel
+
+Vercel supports WebSockets, but a connection is pinned to one function instance, new connections
+may land elsewhere, and connections close at max duration (300s on Hobby). A socket-based game
+would lose room state on reconnect. **Chosen:** short polling (`since` version counter, 900 ms
+interval) over plain REST functions, with shared state in Redis. No sticky sessions or socket
+reconnect logic needed.
+
+### 2. Shared state and the 30 MB dataset budget
+
+The user confirmed ~30 MB usable Redis storage. Storage was never the constraint: a compressed
+player photo is 25–70 KB, a room JSON ~15–25 KB. Command volume is the real limit (~1 GET/sec per
+device). Added `ROOM_TTL_SECONDS` (6 h) and `PHOTO_TTL_SECONDS` (24 h), refreshed on write; admin
+content uses no TTL and admin images use a 1-year TTL.
+
+Storage adapter accepts `REDIS_URL` (ioredis), `UPSTASH_REDIS_REST_URL` + token (@upstash/redis),
+or falls back to an in-process Map. `GW_`-prefixed variants are accepted defensively because the
+Marketplace "Custom Prefix" renames injected variables. **Recommendation:** leave Custom Prefix
+empty — the code expects the original names.
+
+### 3. Admin password and verification
+
+I never had the admin password; it lives only in Vercel Production env vars. Added a timing-safe
+check and a 501 response when `ADMIN_PASSWORD` is absent. Added `GET /api/health` doing a real
+Redis round trip and reporting driver/source without echoing credentials. Verified the failure
+path with a deliberately invalid Upstash URL: 500, `ok:false`, no token in the response.
+
+### 4. Stock deck artwork
+
+Tried the paid image-generation tool for 31 portraits. **Dead end:** every job failed with
+`Insufficient balance` from OpenCode Models credits (three initial jobs and fourteen batched jobs,
+all errored). Measurement: job result messages, no files written. Replaced with
+`scripts/generate-stock.mjs`, which draws original flat cartoon SVGs locally — 31 files, 124 KB
+total, no external service or licensing issue. Rendered a contact sheet with `rsvg-convert` +
+`montage` and inspected it before committing. 15 of 31 cards carry glasses (~half the roster) and
+traits are recorded for the question list.
+
+### 5. Live bug: only two choices and broken images
+
+**Symptom:** deployed join screen showed two cards and no images. Measurement:
+`GET /api/gallery?code=TEST` returned two characters with `photoId: p1` / `p2`; those photo keys
+did not exist. Root cause: the deployed `gw:characters` key already existed, so the first-use seed
+never ran. Fix in `readCharacters()`: when a non-empty library has fewer than 31 cards, drop
+entries whose photos are missing and append stock cards up to 31. An intentionally empty array is
+left alone. Committed as `90e49f4`; requires redeploy to take effect.
+
+### 6. Core game model — superseded
+
+> **CORRECTION (2026-11-29).** The original design dealt each player a *hidden* card belonging to
+> another player, kept the secret from every device, and showed shared elimination marks (grey or
+> pink X) on the TV. The user later chose the full redesign: each player keeps their own chosen
+> card as a visible-to-them secret, investigations are per friend, questions are asked out loud
+> with Yes/No answers, scoring is first to two, and **no shared TV marks**. What survives from the
+> earlier model: the 31-card board, the join-time character picker, QR/invite/rejoin, the admin
+> studio, storage and deployment architecture. What does not: derangement, hidden-from-owner
+> secrets, decoy-only library cards, TV X marks, and the old score formula.
+
+**Redesign implemented:** `state.board` is the shared lineup; `state.turn` carries the public
+question; `private.boards` holds each player's per-friend eliminations; actions are
+`select-target`, `ask`, `answer`, `apply-question`, `eliminate`, `accuse`, `next`, `redeal`.
+Catalogue questions auto-cross off non-matching cards server-side; custom questions are manual.
+A correct accusation reveals the friend on the TV and scores a point; a wrong one ends the turn.
+First to two wins; if all characters are found first, scores carry into a redeal.
+
+### 7. Visual restyle
+
+Screenshots of the original *Guess Who Online* board led to framed portrait cards with serif name
+captions, a big pink X for eliminated cards, a centred check-mark confirm modal, and a score
+readout. The full redesign removed shared marks, so the X CSS remains in the stylesheet but no
+longer has a matching state. Deliberate, not an oversight.
+
+## Dated log
+
+- 2026-11-28 — initial app: polling REST, Redis/memory adapter, derangement, TV + phone flow.
+- 2026-11-28 — TTLs, health endpoint, Upstash REST support, `/api/photo` MIME fix.
+- 2026-11-28 — GitHub repo `abandonrules/guess-who-tv` created and pushed; CI workflow added.
+- 2026-11-28 — admin studio, `/tv` rewrite, invite link, persistent TV QR, docs.
+- 2026-11-28 — board restyle to three rows of 7/10/14 with a 31-card cap.
+- 2026-11-29 — local SVG stock deck, auto-seed and healing.
+- 2026-11-29 — full redesign to per-friend boards and question-based play.
+- 2026-11-29 — repo moved under `~/code`, smoke scripts and journal committed into it.
+
+## Status
+
+| Item | Status |
+| --- | --- |
+| Polling game API + Redis adapter | working |
+| 31-card three-row TV board | working |
+| Join picker with claimed cards | working |
+| Per-friend private boards and question flow | working (unit + API smoke) |
+| First-to-two scoring and redeal | working |
+| Admin studio with cartoon filter and background | working |
+| Stock deck with traits and auto-heal | working |
+| Live deployment of the newest commit | pending user redeploy |
+| WebSockets | deliberately not done — Vercel instance pinning |
+| Paid AI-generated art | deliberately not done — insufficient credits |
+| Shared TV elimination marks | deliberately removed by redesign |
+
+## What the next attempt needs, concretely
+
+1. Redeploy `main` and check `/api/health` reports `storage:"redis"` and `ok:true`.
+2. Confirm `/api/gallery?code=TEST` returns 31 cards with `stock:` ids on the live site.
+3. Play a three-person round on real devices: pick friends, ask a catalogue question, check the
+   asker's board shrinks, accuse correctly, confirm the TV reveal and score.
+4. Verify the second point ends the game, or that **Deal new identities** appears when everyone is
+   found before two points.
+5. If the admin password is unknown, reset `ADMIN_PASSWORD` in Vercel Production env vars and
+   redeploy; it is never stored in this repo.

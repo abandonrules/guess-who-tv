@@ -15,6 +15,28 @@ deliberately left out, and how to verify changes.
   in the repo and must never be committed.
 - `npm test` (15 tests) and `npm run build` were green at the time of writing.
 
+> **CORRECTION (2026-11-29).** Several decisions below describe the *first* game model (hidden
+> assignment, TV elimination marks, decoys). The user chose a full redesign. The current model is
+> described in the next section; older sections are kept for the reasoning that is still valid.
+
+## Current game model (supersedes the first model)
+
+- Each player picks a library card at join. That card is their own secret character, visible only
+  on their phone; the TV never receives it.
+- The TV shows the shared 31-card board in rows of 7/10/14 and the public question/answer. It
+  shows no elimination marks at all — the pink-X CSS is inert.
+- On a turn the active player selects a friend, asks a catalogue or custom question, and the friend
+  answers Yes/No on their phone. `apply-question` server-side crosses off non-matching cards for
+  catalogue questions; custom questions use manual `eliminate` calls.
+- `private.boards` is per friend and never appears in `publicState()`. Human names also stay
+  private (`youName`).
+- `accuse` reveals, scores a point on a correct answer, and ends the turn either way. First to two
+  points ends the game; if all are found first, `redeal` shuffles identities and carries scores.
+- Shared questions live in `shared/questions.js` (plain JS with trait matching) and are imported by
+  both the Node functions and the Vite client; `shared/questions.d.ts` gives TS the types.
+- The stock manifest carries `category` and `traits` (glasses/hat/beard) so listed questions can
+  auto-cross. Admin-added cards default to `person` with all traits false.
+
 ## Design decisions
 
 ### Polling instead of WebSockets
@@ -156,6 +178,9 @@ Manual API smoke (no UI):
 5. `POST /api/game {action:"start", code}` → `state.characters` contains the decoy, background set.
 6. `POST /api/game {action:"guess", code, token, cardId:<decoy id>}` → `wrong`, card eliminated.
 7. `GET /api/game?code=…&since=<version>` with another player's token → `result: null`.
+
+Repeatable smoke scripts live in `scripts/` (see `scripts/README.md`), not in `/tmp`:
+`smoke-basic`, `smoke-redesign`, `smoke-gallery`, `smoke-stock`, `smoke-admin`, `smoke-photo`.
 
 Deployed checks:
 

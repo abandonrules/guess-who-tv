@@ -183,8 +183,38 @@ const deck = [
 
 if (deck.length !== 31) throw new Error(`Expected 31 cards, got ${deck.length}`);
 
+// Traits are used by the phone's question list to cross off cards automatically.
+const animals = new Set(['Bella', 'Rex', 'Hoot']);
+const objects = new Set([
+  'The lamp', 'The teapot', 'The umbrella', 'The alarm clock', 'The cactus',
+  'The teddy bear', 'The skateboard', 'The bookshelf',
+]);
+const glassesCards = new Set([
+  'President Ada', 'President Grant', 'President Lee', 'The cowboy', 'The wizard',
+  'The knight', 'The chef', 'The nurse', 'The teacher', 'The detective',
+  'The gardener', 'The hippie', 'The sailor', 'A tourist', 'A barista',
+]);
+const hatCards = new Set([
+  'President Ada', 'President Grant', 'President Lee', 'The cowboy', 'The wizard',
+  'The knight', 'The chef', 'The nurse', 'The detective', 'The astronaut',
+  'The gardener', 'The sailor', 'The pirate',
+]);
+const beardCards = new Set(['President Grant', 'The wizard', 'The detective', 'The pirate']);
+
 deck.forEach((card, index) => {
-  const file = path.join(out, `${String(index + 1).padStart(2, '0')}.svg`);
+  const n = index + 1;
+  const category = animals.has(card.name) ? 'animal' : objects.has(card.name) ? 'object' : 'person';
+  card.category = category;
+  card.traits = {
+    glasses: glassesCards.has(card.name),
+    hat: hatCards.has(card.name),
+    beard: beardCards.has(card.name),
+  };
+  if (card.traits.glasses && category === 'person') {
+    const originalArt = card.art;
+    card.art = () => `${originalArt()}${n % 2 ? roundGlasses : glasses}`;
+  }
+  const file = path.join(out, `${String(n).padStart(2, '0')}.svg`);
   fs.writeFileSync(file, svg(card.art()), 'utf8');
 });
 
@@ -196,6 +226,8 @@ fs.writeFileSync(
       name: card.name,
       description: card.description,
       photoId: `stock:${String(index + 1).padStart(2, '0')}`,
+      category: card.category,
+      traits: card.traits,
       active: true,
     })),
     null,

@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { GameResponse, RoomState } from './types';
+import type { GameResponse, PrivateState, RoomState } from './types';
 
 export function useGame(code: string, token: string | null) {
   const [state, setState] = useState<RoomState | null>(null);
-  const [you, setYou] = useState<string | null>(null);
-  const [youName, setYouName] = useState<string | null>(null);
-  const [result, setResult] = useState<'correct' | 'wrong' | null>(null);
+  const [mine, setMine] = useState<PrivateState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [online, setOnline] = useState(true);
   const versionRef = useRef(0);
@@ -14,18 +12,14 @@ export function useGame(code: string, token: string | null) {
     versionRef.current = data.version;
     if (data.state) {
       setState(data.state);
-      setYou(data.you ?? null);
-      setYouName(data.youName ?? null);
-      setResult(data.result ?? null);
+      setMine(data.private ?? null);
     }
   }, []);
 
   useEffect(() => {
     versionRef.current = 0;
     setState(null);
-    setYou(null);
-    setYouName(null);
-    setResult(null);
+    setMine(null);
     if (!code) return;
 
     let alive = true;
@@ -79,14 +73,5 @@ export function useGame(code: string, token: string | null) {
     [code, token, apply],
   );
 
-  return {
-    state,
-    you,
-    youName,
-    result,
-    error,
-    online,
-    post,
-    clearError: () => setError(null),
-  };
+  return { state, mine, error, online, post, clearError: () => setError(null) };
 }

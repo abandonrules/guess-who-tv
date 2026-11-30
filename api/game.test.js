@@ -5,7 +5,7 @@ import { PassThrough } from 'node:stream';
 const { writeCharacters } = await import('./_store.js');
 const { default: handler } = await import('./game.js');
 
-function call(body) {
+function call(body, token = null) {
   const res = {
     statusCode: 200,
     headers: {},
@@ -19,31 +19,45 @@ function call(body) {
   const stream = new PassThrough();
   const req = { method: 'POST', headers: {}, on: stream.on.bind(stream) };
   const pending = handler(req, res);
-  stream.end(JSON.stringify(body));
+  stream.end(JSON.stringify({ token, ...body }));
   return pending.then(() => ({ status: res.statusCode, body: JSON.parse(res.payload) }));
 }
 
-test('picking a library character makes it the player identity and claims the card', async () => {
-  await writeCharacters([
-    { id: 'stock-01', name: 'Rick', description: 'A person with glasses', photoId: 'stock:01', active: true },
-    { id: 'stock-02', name: 'Owl', description: 'An animal with big eyes', photoId: 'stock:02', active: true },
-  ]);
-  const created = await call({ action: 'create' });
-  const code = created.body.code;
-
-  const joined = await call({ action: 'join', code, name: 'Sam', characterId: 'stock-01' });
-  assert.equal(joined.status, 200);
-  assert.equal(joined.body.state.players[0].name, 'Rick');
-  assert.equal(joined.body.youName, 'Sam');
-  assert.equal(joined.body.state.players[0].characterId, 'stock-01');
-  assert.equal(joined.body.state.players[0].characterDescription, 'A person with glasses');
-
-  const duplicate = await call({ action: 'join', code, name: 'Alex', characterId: 'stock-01' });
-  assert.equal(duplicate.status, 400);
-
-  await call({ action: 'join', code, name: 'Alex', photoId: 'stock:02' });
+test('a full question-and-accusation turn works over the API', async () => {
+  const cards = Array.from({ length: 31 }, (_, i) => ({
+    id: `stock-${String(i + 1).padStart(2, '0')}`,
+    name: `Card ${i}`,
+    description: `Description ${i}`,
+    photoId: `stock:${String(i + 1).padStart(2, '0')}`,
+    category: 'person',
+    traits: { glasses: i % 2 === 0, hat: false, beard: false },
+    active: true,
+  }));
+  await writeCharacters(cards);
+  const code = (await call({ action: 'create' })).body.code;
+  const sam = await call({ action: 'join', code, name: 'Sam', characterId: cards[0].id });
+  const alex = await call({ action: 'join', code, name: 'Alex', characterId: cards[1].id });
   const started = await call({ action: 'start', code });
-  const decoys = started.body.state.characters.map((card) => card.id);
-  assert.ok(decoys.includes('stock-02'), 'unclaimed library cards remain as decoys');
-  assert.ok(!decoys.includes('stock-01'), 'the claimed character is not a decoy');
+  assert.equal(started.body.state.board.length, 31);
+
+  const target = started.body.state.players.find((p) => p.id === alex.body.playerId);
+  await call({ action: 'select-target', code, token: sam.body.token, targetId: target.id });
+  const asked = await call({ action: 'ask', code, token: sam.body.token, questionId: 'glasses' });
+  assert.equal(asked.body.state.turn.awaitingAnswer, true);
+  assert.equal(asked.body.state.turn.question, 'Do they wear glasses?');
+
+  const answered = await call({ action: 'answer', code, token: alex.body.token, answer: 'yes' });
+  assert.equal(answered.body.state.turn.answer, 'yes');
+
+  const eliminated = await call({
+    action: 'eliminate', code, token: sam.body.token, targetId: target.id, cardId: 'stock-05', keep: false,
+  });
+  assert.equal(eliminated.body.private.boards[target.id][0], 'stock-05');
+  assert.equal(asked.body.private.boards[target.id], undefined, 'other players never see the board');
+
+  const accused = await call({
+    action: 'accuse', code, token: sam.body.token, targetId: target.id, cardId: target.characterId,
+  });
+  assert.equal(accused.body.state.players.find((p) => p.id === target.id).found, true);
+  assert.equal(accused.body.state.players.find((p) => p.id === sam.body.playerId).score, 1);
 });

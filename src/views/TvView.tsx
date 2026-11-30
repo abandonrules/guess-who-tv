@@ -4,29 +4,21 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useGame } from '../useGame';
 import { Avatar } from '../components/Avatar';
 import { InviteLink } from '../components/InviteLink';
-import { BOARD_ROWS, BOARD_SIZE, boardCards, isFound, isGuessed, isOut, remainingCount, type BoardCard } from '../board';
-import { photoUrl, type PublicPlayer } from '../types';
+import { boardRows, cardById } from '../board';
+import { photoUrl, type BoardCard, type RoomState } from '../types';
 
-function BoardCardView({ card, active }: { card: BoardCard; active: PublicPlayer }) {
-  const out = isOut(card, active);
-  const isGuess = isGuessed(card, active);
-  const found = isFound(card) && isGuess;
+function BoardCardView({ card, state }: { card: BoardCard; state: RoomState }) {
+  const owner = state.players.find((player) => player.found && player.characterId === card.id);
   const url = photoUrl(card.photoId);
   return (
-    <div
-      className={`tv-card ${out ? 'out' : ''} ${isGuess && !found ? 'guessing' : ''} ${found ? 'found' : ''} ${card.type === 'character' ? 'character' : ''}`}
-      title={card.description}
-    >
+    <div className={`tv-card ${owner ? 'found' : ''} ${card.row === 0 ? 'row-top' : card.row === 1 ? 'row-middle' : 'row-bottom'}`} title={card.description}>
       <div className="tv-card-portrait">
         {url ? <img src={url} alt="" /> : <div className="tv-card-blank">{card.name.slice(0, 1).toUpperCase()}</div>}
-        {card.type === 'character' && <span className="card-kind">CARD</span>}
-        {found && <span className="card-badge found">FOUND!</span>}
-        {isGuess && !found && <span className="card-badge guessing">?</span>}
-        {out && !isGuess && <span className="card-badge out">OUT</span>}
+        {owner && <span className="card-badge found">FOUND!</span>}
       </div>
       <div className="tv-card-caption">
         <strong>{card.name}</strong>
-        {card.isHost && <span className="host-dot" title="Host">★</span>}
+        {owner && <span className="host-dot" title="Found">★</span>}
       </div>
     </div>
   );
@@ -58,17 +50,13 @@ export function TvView({ roomCode }: { roomCode: string }) {
   }, [code]);
 
   const active = state?.players[state.activeIndex] ?? null;
-  const winner = state?.players.find((p) => p.id === state.winnerId) ?? null;
+  const target = state ? state.players.find((player) => player.id === state.turn.targetId) ?? null : null;
+  const askedCard = state ? cardById(state, state.turn.questionId) : null;
+  const winner = state?.players.find((player) => player.id === state.winnerId) ?? null;
   const joinUrl = `${window.location.origin}/?room=${code}`;
   const backgroundUrl = photoUrl(state?.backgroundPhotoId ?? null);
-  const cards = state ? boardCards(state) : [];
-  let cursor = 0;
-  const rows = BOARD_ROWS.map((size) => {
-    const row = cards.slice(cursor, cursor + size);
-    cursor += size;
-    return { size, row };
-  });
-  const missingSlots = Math.max(0, BOARD_SIZE - cards.length);
+  const allFound = state ? state.players.every((player) => player.found) : false;
+  const rows = state ? boardRows(state) : [];
 
   return (
     <main
@@ -107,7 +95,7 @@ export function TvView({ roomCode }: { roomCode: string }) {
                 <div className="qr-frame">
                   <QRCodeSVG value={joinUrl} size={236} level="M" includeMargin bgColor="#ffffff" fgColor="#10162c" />
                 </div>
-                <p>Open your camera, scan, and add your name + photo.</p>
+                <p>Pick a person or animal, then investigate your friends.</p>
                 <div className="big-code">{state.code}</div>
                 <InviteLink code={state.code} />
               </div>
@@ -122,26 +110,19 @@ export function TvView({ roomCode }: { roomCode: string }) {
                   ))}
                   {state.players.length === 0 && <p className="muted">No players yet — scan the code!</p>}
                 </div>
-                <button
-                  className="btn btn-primary btn-xl"
-                  disabled={state.players.length < 2}
-                  onClick={() => void post('start')}
-                >
+                <button className="btn btn-primary btn-xl" disabled={state.players.length < 2} onClick={() => void post('start')}>
                   {state.players.length < 2 ? 'Need at least 2 players' : 'Start game →'}
                 </button>
               </div>
             </section>
           ) : (
             <>
-              <section className="score-strip" aria-label="Remaining cards per player">
+              <section className="score-strip" aria-label="Scores">
                 {state.players.map((player) => (
-                  <div
-                    className={`score-chip ${player.id === active?.id ? 'active' : ''} ${player.solved ? 'solved' : ''}`}
-                    key={player.id}
-                  >
+                  <div className={`score-chip ${player.id === active?.id ? 'active' : ''} ${player.found ? 'solved' : ''}`} key={player.id}>
                     <Avatar player={player} size={34} />
                     <span className="score-name">{player.name}</span>
-                    <span className="score-count">{remainingCount(state, player)} left</span>
+                    <span className="score-count">{player.score} pts{player.found ? ' · found' : ''}</span>
                   </div>
                 ))}
               </section>
@@ -150,28 +131,28 @@ export function TvView({ roomCode }: { roomCode: string }) {
                 {state.phase === 'playing' && active && (
                   <div className="turn-banner">
                     <Avatar player={active} size={44} />
-                    <div>
-                      <strong>{active.name}'s turn</strong>
-                      <span>Swipe on your device to rule cards out, then tap a card to guess.</span>
+                    <div className="turn-copy">
+                      <strong>{active.name} is questioning {target?.name ?? '…'}</strong>
+                      <span>
+                        {state.turn.question
+                          ? `“${state.turn.question}”${state.turn.answer ? ` — ${state.turn.answer.toUpperCase()}` : state.turn.awaitingAnswer ? ' — waiting for answer' : ''}`
+                          : 'Pick a friend and ask a question on your phone.'}
+                      </span>
+                      {askedCard && <small>Question: {askedCard.name}</small>}
                     </div>
-                    <div className="turn-score"><small>SCORE</small> {active.score}</div>
                   </div>
                 )}
                 {state.phase === 'finished' && (
                   <div className="winner-banner">
                     <span>🏆 {winner?.name ?? 'Nobody'} wins!</span>
-                    <small>Best score — fewest cards left when they guessed.</small>
+                    <small>First to two points.</small>
                   </div>
                 )}
                 <div className="card-rows">
                   {rows.map(({ size, row }, index) => (
                     <div className="card-row" style={{ '--columns': size } as CSSProperties} key={index}>
-                      {active &&
-                        row.map((card) => (
-                          <BoardCardView key={card.id} card={card} active={active} />
-                        ))}
-                      {Array.from({ length: Math.max(0, size - row.length) }, (_, slot) => (
-                        <div className="card-placeholder" key={`empty-${index}-${slot}`}>?</div>
+                      {row.map((card) => (
+                        <BoardCardView key={card.id} card={card} state={state} />
                       ))}
                     </div>
                   ))}
@@ -179,16 +160,15 @@ export function TvView({ roomCode }: { roomCode: string }) {
               </section>
 
               <footer className="tv-footer">
-                <span className="muted">
-                  {missingSlots > 0
-                    ? `${missingSlots} empty board slots — add characters in the admin studio.`
-                    : "Private guesses stay on each player's device until they are found."}
-                </span>
+                <span className="muted">Deductions stay private on each phone.</span>
                 <div className="footer-actions">
+                  {state.phase === 'playing' && allFound && (
+                    <button className="btn btn-primary" onClick={() => void post('redeal')}>Deal new identities</button>
+                  )}
                   {state.phase === 'playing' && (
                     <button className="btn btn-secondary" onClick={() => void post('next')}>Next player →</button>
                   )}
-                  <button className="btn btn-ghost" onClick={() => void post('reset')}>New round</button>
+                  <button className="btn btn-ghost" onClick={() => void post('reset')}>New game</button>
                 </div>
               </footer>
             </>

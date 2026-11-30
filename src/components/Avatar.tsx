@@ -1,7 +1,7 @@
-import { photoUrl, type PublicPlayer } from '../types';
+import { photoUrl, type PlayerState } from '../types';
 
 interface Props {
-  player: Pick<PublicPlayer, 'id' | 'name' | 'photoId'>;
+  player: Pick<PlayerState, 'id' | 'name' | 'photoId'>;
   size?: number;
   className?: string;
 }

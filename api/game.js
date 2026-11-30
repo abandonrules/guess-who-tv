@@ -8,19 +8,22 @@ import {
   findPlayerByToken,
   updateProfile,
   startRound,
-  swipe,
-  guess,
+  selectTarget,
+  askQuestion,
+  answerQuestion,
+  applyQuestion,
+  eliminate,
+  accuse,
   nextTurn,
   publicState,
+  privateState,
 } from './_lib.js';
 
 function response(room, player) {
   return {
     version: room.version,
     state: publicState(room),
-    you: player?.id ?? null,
-    youName: player?.humanName ?? player?.name ?? null,
-    result: player?.result ?? null,
+    private: privateState(player),
   };
 }
 
@@ -68,9 +71,11 @@ export default async function handler(req, res) {
     if (action === 'join') {
       let characterId = null;
       let photoId = body.photoId;
-      let displayName = String(body.name ?? '').trim().slice(0, 24);
+      let displayName = String(body.name ?? '').trim().slice(0, 40);
       let humanName = null;
       let characterDescription = null;
+      let traits = null;
+      let category = null;
       if (body.characterId) {
         const library = await readCharacters();
         const character = library.find((card) => card.id === body.characterId);
@@ -83,8 +88,10 @@ export default async function handler(req, res) {
         characterDescription = character.description;
         humanName = displayName;
         displayName = character.name;
+        traits = character.traits ?? null;
+        category = character.category ?? null;
       }
-      const joined = addPlayer(room, displayName, photoId, characterId, humanName, characterDescription);
+      const joined = addPlayer(room, displayName, photoId, characterId, humanName, characterDescription, traits, category);
       room.version += 1;
       await writeRoom(room);
       return sendJson(res, 200, { ...response(room, joined), token: joined.token, playerId: joined.id });
@@ -93,20 +100,33 @@ export default async function handler(req, res) {
     if (action === 'profile') {
       if (!player) throw new GameError('Join the room first.');
       updateProfile(room, player, body.name, body.photoId);
-    } else if (action === 'start' || action === 'reset') {
-      const claimed = new Set(room.players.map((p) => p.characterId).filter(Boolean));
-      const characters = (await readCharacters()).filter(
-        (card) => card.active !== false && !claimed.has(card.id),
-      );
-      startRound(room, action === 'reset' && room.phase !== 'lobby', characters);
+    } else if (action === 'start' || action === 'reset' || action === 'redeal') {
+      const characters = (await readCharacters()).filter((card) => card.active !== false);
+      startRound(room, {
+        isReset: action === 'reset',
+        redeal: action === 'redeal',
+        characters,
+      });
+    } else if (action === 'select-target') {
+      if (!player) throw new GameError('Join the room first.');
+      selectTarget(room, player, String(body.targetId ?? ''));
+    } else if (action === 'ask') {
+      if (!player) throw new GameError('Join the room first.');
+      askQuestion(room, player, body.questionId, body.text);
+    } else if (action === 'answer') {
+      if (!player) throw new GameError('Join the room first.');
+      answerQuestion(room, player, String(body.answer ?? ''));
+    } else if (action === 'apply-question') {
+      if (!player) throw new GameError('Join the room first.');
+      applyQuestion(room, player, String(body.targetId ?? ''));
+    } else if (action === 'eliminate') {
+      if (!player) throw new GameError('Join the room first.');
+      eliminate(room, player, String(body.targetId ?? ''), String(body.cardId ?? ''), Boolean(body.keep));
+    } else if (action === 'accuse') {
+      if (!player) throw new GameError('Join the room first.');
+      accuse(room, player, String(body.targetId ?? ''), String(body.cardId ?? ''));
     } else if (action === 'next') {
       nextTurn(room);
-    } else if (action === 'swipe') {
-      if (!player) throw new GameError('Join the room first.');
-      swipe(room, player, String(body.cardId ?? ''), Boolean(body.keep));
-    } else if (action === 'guess') {
-      if (!player) throw new GameError('Join the room first.');
-      guess(room, player, String(body.cardId ?? ''));
     } else {
       throw new GameError('Unknown action.');
     }

@@ -1,8 +1,9 @@
 # Guess Who — TV Party
 
-A "who am I?" party game played across a TV and a pile of phones/tablets. The TV shows the
-board; each player uses their own device to swipe through photos, eliminate candidates and
-lock in a guess. Nothing private is shown on the TV.
+A living-room deduction game played across a TV and a pile of phones/tablets. The TV is the
+shared lineup of 31 suspects; each phone is a private detective board. Players question their
+friends, narrow down suspects for each friend separately, and accuse to score points. Nothing
+private is shown on the TV.
 
 - Live app: **https://guesswho.abandonrules.com**
 - TV view: **https://guesswho.abandonrules.com/tv** (short URL — the TV creates a room and QR)
@@ -16,20 +17,26 @@ lock in a guess. Nothing private is shown on the TV.
    their own). The picked character becomes their on-screen identity; already-claimed cards are
    disabled. The **Share link** button copies/sends the same join URL for remote guests, and a
    small QR stays in the TV header for the whole game so anyone can rejoin.
-2. **Start.** The TV (or the first player, who becomes host) taps **Start game**.
-3. **The secret.** The server privately assigns every player *another player's* card. Nobody gets
-   their own card. This assignment is never sent to the TV or to any other device.
-4. **Your turn.** On your device, swipe **left** to rule a photo out ("not me") or **right** to
-   keep it; the same buttons exist for tap users. Ask the group yes/no questions out loud, then
-   tap a small tile (a mini version of the TV board) and confirm your guess.
-5. **The guess.** Right → your device celebrates and the TV reveals the found card. Wrong → that
-   card is eliminated and your turn continues. Score = number of cards still possible when you
-   guessed correctly.
-6. **Next turn / new round.** Any device or the TV can advance. Highest score wins.
+2. **Start.** The TV (or the first player, who becomes host) taps **Start game**. The TV shows
+   the full 31-card lineup and each player's phone shows their own secret character.
+3. **Pick a friend.** On your turn, choose which friend to investigate. The TV announces
+   "Chris is questioning Alex."
+4. **Ask out loud.** Pick a question from the phone's list (row, glasses, hat, beard, person,
+   animal, object) or type your own. The TV shows the question; the friend taps **Yes** or
+   **No** on their phone. Listed questions automatically cross off every non-matching card on
+   *your* board for that friend; custom questions are crossed off by tapping cards.
+5. **Keep separate boards.** Your suspicions about Alex and Jamie are stored separately — you
+   can be down to three suspects for one friend and nineteen for another. The TV never shows
+   anyone's eliminations.
+6. **Accuse.** Instead of asking, tap a card and confirm an accusation. Correct → the character
+   is revealed on the TV and you score a point. Wrong → your turn ends. First to **two points**
+   wins.
+7. **Fresh lineup.** If everyone's character is found before someone reaches two points, the TV
+   offers **Deal new identities**: characters are shuffled between players, boards clear, and
+   scores carry forward.
 
-The TV board is three fixed rows of **7, 10 and 14** cards (31 slots). Player cards come first,
-then unclaimed library characters; if the library is short, the remaining slots show `?`
-placeholders and a footer hint points to the admin studio. Games never deal more than 31 cards.
+The TV board is three fixed rows of **7, 10 and 14** cards (31 slots), always in the same order
+on every device. Games never deal more than 31 cards.
 
 ## Starter deck
 
@@ -53,12 +60,12 @@ Open `/?view=admin` (linked from the landing page) and enter the `ADMIN_PASSWORD
   library but not dealt into games.
 - **Background:** upload or remove the default background image shown behind the TV board.
 
-Admin characters are cards in the shared library. When a player picks one at join, that person
-or animal becomes their identity on the TV (their human name stays private to their own device)
-and the card is no longer a decoy. Library cards nobody picked remain as **extra decoy cards** on
-the board. Decoys are never the secret answer, so guessing one always counts as wrong and
-eliminates it. A new game (or **New round**) snapshots the enabled, unclaimed characters and the
-current background; mid-game admin edits do not disturb an active room.
+Every enabled library character appears on the board in a fixed order. A card a player picked at
+join becomes that player's secret identity (their human name stays private); the remaining cards
+are ordinary suspects that could be somebody's secret. The stock manifest records traits
+(glasses, hat, beard, person/animal/object) so listed questions can cross off cards automatically.
+A game snapshots the enabled characters and background at start; mid-game admin edits do not
+disturb an active room.
 
 Admin writes require the `x-admin-password` header. Without `ADMIN_PASSWORD` set on the server,
 all admin endpoints return 501 and the UI tells you so.
@@ -122,7 +129,7 @@ so the ongoing cost is Redis commands (about one GET per second per device), not
 
 ```
 api/
-  _lib.js       pure game logic: derangement, swipe, guess, scoring, public state
+  _lib.js       pure game logic: questions, per-friend boards, accusations, scoring, redeal
   _store.js     storage adapter: memory, ioredis (REDIS_URL), or Upstash REST
   _auth.js      timing-safe admin password check
   _http.js      req/res helpers
@@ -134,7 +141,9 @@ api/
 server/dev.js   local API + static file server; redirects /tv
 src/
   useGame.ts    polling + action client
-  board.ts      merges player cards and admin character cards
+  board.ts      row layout helpers for the 31-card board
+shared/
+  questions.js  question catalogue + matching rules used by client and server
   cartoon.ts    browser-side cartoon filter
   image.ts      image loading / square compression
   views/        TV, phone, landing, admin
@@ -144,11 +153,13 @@ vercel.json     framework, /tv rewrite, function durations
 
 ### API (same-origin, JSON)
 
-- `GET /api/game?code=ABCD&since=12&token=<playerToken>` → `{ version, state, you, result }`
-  or `{ version, unchanged: true }`. A 404 means the room expired.
+- `GET /api/game?code=ABCD&since=12&token=<playerToken>` → `{ version, state, private }`
+  or `{ version, unchanged: true }`. `private` contains only that player's secret character id,
+  human name and per-friend boards. A 404 means the room expired.
 - `POST /api/game` `{ code, token?, action, ... }`: `create`, `join`, `profile`, `start`,
-  `reset`, `next`, `swipe` (`cardId`, `keep`), `guess` (`cardId`). `join` accepts `characterId`
-  to claim a library card as the player's identity.
+  `reset`, `redeal`, `next`, `select-target` (`targetId`), `ask` (`questionId` or `text`),
+  `answer` (`yes|no`), `apply-question` (`targetId`), `eliminate` (`targetId`, `cardId`, `keep`),
+  `accuse` (`targetId`, `cardId`). `join` accepts `characterId` to claim a library card.
 - `POST /api/photo` `{ dataUrl, kind? }` → `{ id }`. `kind: "asset"` requires admin auth.
   `GET /api/photo?id=…` → image bytes with immutable cache headers.
 - `GET|POST /api/admin` with `x-admin-password`: read library, `save-character`,
@@ -156,18 +167,20 @@ vercel.json     framework, /tv rewrite, function durations
 - `GET /api/gallery?code=…` → `{ characters, takenPhotos }` for the join screen.
 - `GET /api/health` → `{ ok, storage, driver, source, latencyMs }`.
 
-`state.players[].eliminated` and `state.players[].guess` are public board marks. The secret map
-lives only in `room.secrets` on the server and is never serialised.
+`state.board` is the shared 31-card lineup; `state.turn` is the public question. Per-friend
+eliminations exist only in `private.boards` for the owning token, and a player's chosen character
+id is only in their own `private` payload.
 
 ### Privacy & trust
 
-- The TV never receives the secret map; even its network traffic cannot reveal who anyone is.
-- A player's correct/wrong result is returned only to that player's token.
-- It is a friendly party game: any joined device (or the TV) may call `start`, `next`, `reset`.
+- The TV never receives anyone's chosen character id or any elimination board.
+- Each phone only receives its own secret character and boards.
+- Friendly party-game trust: any joined device (or the TV) may call `start`, `next`, `reset`, `redeal`.
 - Room code + per-player reconnect token are the only player-facing credentials.
 
 ## Tests
 
-`npm test` covers derangement, no secret leakage, decoy characters, scoring, turn order, swipe
-undo, token reconnect, key expiry, admin auth/CRUD and the health endpoint. See `FAQ.md` for
-user-level questions and `AGENT_NOTES.md` for design decisions, trade-offs and verification steps.
+`npm test` covers the 31-card rows, per-friend boards, question answers and auto-cross-off,
+accusations, scoring/redeal, private-state isolation, token reconnect, key expiry, admin auth/CRUD
+and the health endpoint. `scripts/*.mjs` contains repeatable API smoke tests. `JOURNAL.md` records
+the working notes and dead ends; `FAQ.md` is user-facing.

@@ -1,24 +1,38 @@
 export type Phase = 'lobby' | 'playing' | 'finished';
 
-export interface PublicPlayer {
-  id: string;
-  name: string;
-  photoId: string | null;
-  characterId?: string | null;
-  characterDescription?: string | null;
-  score: number;
-  eliminated: string[];
-  guess: string | null;
-  solved: boolean;
-  isHost: boolean;
+export interface CardTraits {
+  glasses: boolean;
+  hat: boolean;
+  beard: boolean;
 }
 
-export interface CharacterCard {
+export interface BoardCard {
   id: string;
   name: string;
   description: string;
   photoId: string | null;
-  active?: boolean;
+  category: 'person' | 'animal' | 'object';
+  traits: CardTraits;
+  row: number;
+}
+
+export interface PlayerState {
+  id: string;
+  name: string;
+  photoId: string | null;
+  characterId: string | null;
+  score: number;
+  found: boolean;
+  isHost: boolean;
+}
+
+export interface TurnState {
+  targetId: string | null;
+  question: string | null;
+  questionId: string | null;
+  custom: boolean;
+  awaitingAnswer: boolean;
+  answer: 'yes' | 'no' | null;
 }
 
 export interface RoomState {
@@ -28,28 +42,40 @@ export interface RoomState {
   activeIndex: number;
   winnerId: string | null;
   backgroundPhotoId: string | null;
-  characters: CharacterCard[];
-  players: PublicPlayer[];
+  board: BoardCard[];
+  foundIds: string[];
+  turn: TurnState;
+  players: PlayerState[];
+}
+
+export interface PrivateState {
+  playerId: string;
+  youName: string;
+  secretCharacterId: string | null;
+  boards: Record<string, string[]>;
 }
 
 export interface GameResponse {
   version: number;
   state?: RoomState;
-  you?: string | null;
-  youName?: string | null;
-  result?: 'correct' | 'wrong' | null;
+  private?: PrivateState | null;
   unchanged?: boolean;
   error?: string;
   token?: string;
   playerId?: string;
-  code?: string;
 }
 
-export interface GalleryCharacter {
+export interface CharacterCard {
   id: string;
   name: string;
   description: string;
   photoId: string | null;
+  active?: boolean;
+  category?: 'person' | 'animal' | 'object';
+  traits?: CardTraits;
+}
+
+export interface GalleryCharacter extends CharacterCard {
   claimed: boolean;
 }
 

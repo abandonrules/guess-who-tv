@@ -6,114 +6,146 @@ import {
   addPlayer,
   findPlayerByToken,
   startRound,
-  swipe,
-  guess,
+  selectTarget,
+  askQuestion,
+  answerQuestion,
+  applyQuestion,
+  eliminate,
+  accuse,
   nextTurn,
   publicState,
+  privateState,
+  BOARD_SIZE,
 } from './_lib.js';
 
-function roomWith(count) {
+function setup(count = 3) {
   const room = createRoom('TEST');
-  const players = [];
-  for (let i = 0; i < count; i += 1) players.push(addPlayer(room, `Player ${i}`, null));
-  return { room, players };
-}
-
-test('each player gets another player as their secret, never themselves', () => {
-  const { room, players } = roomWith(6);
-  startRound(room);
-  for (const player of players) {
-    const secret = room.secrets[player.id];
-    assert.ok(secret, 'every player has a secret');
-    assert.notEqual(secret, player.id, 'nobody is assigned themselves');
-    assert.ok(players.some((p) => p.id === secret), 'secret points to a player in the room');
-  }
-  assert.equal(new Set(Object.values(room.secrets)).size, players.length, 'secrets are a permutation');
-});
-
-test('public state never leaks secret assignments', () => {
-  const { room } = roomWith(4);
-  startRound(room);
-  const json = JSON.stringify(publicState(room));
-  for (const secret of Object.values(room.secrets)) {
-    assert.ok(!json.includes('"secret'), 'no secret field is exposed');
-    assert.ok(json.includes(secret), 'card ids are public, assignments are not');
-  }
-});
-
-test('your own card starts eliminated and a wrong guess eliminates a card', () => {
-  const { room, players } = roomWith(4);
-  startRound(room);
-  const active = players[0];
-  const wrong = players.find((p) => p.id !== active.id && p.id !== room.secrets[active.id]);
-  guess(room, active, wrong.id);
-  assert.equal(active.result, 'wrong');
-  assert.ok(active.eliminated.includes(wrong.id));
-  assert.equal(active.solved, false);
-});
-
-test('a correct guess scores remaining candidates and ends the game when all solve', () => {
-  const { room, players } = roomWith(3);
-  startRound(room);
-  for (let turn = 0; turn < players.length; turn += 1) {
-    const active = room.players[room.activeIndex];
-    const target = room.secrets[active.id];
-    guess(room, active, target);
-    assert.equal(active.result, 'correct');
-    if (turn < players.length - 1) nextTurn(room);
-  }
-  assert.equal(room.phase, 'finished');
-  assert.ok(room.winnerId);
-});
-
-test('admin characters are board cards but never the secret answer', () => {
-  const { room, players } = roomWith(4);
-  startRound(room, false, [{ id: 'char-1', name: 'Wizard', description: 'Pointy hat', photoId: null }]);
-  assert.equal(publicState(room).characters[0].name, 'Wizard');
-  const active = players[0];
-  assert.equal(guess(room, active, 'char-1'), 'wrong');
-  assert.ok(active.eliminated.includes('char-1'), 'decoy is eliminated on a wrong guess');
-  swipe(room, active, 'char-1', true);
-  assert.ok(!active.eliminated.includes('char-1'), 'swipe can restore a decoy');
-  guess(room, active, room.secrets[active.id]);
-  assert.equal(active.score, 4, 'score counts player cards plus admin characters');
-});
-
-test('board is capped at 31 cards for rows of 7, 10 and 14', () => {
-  const { room, players } = roomWith(3);
-  const characters = Array.from({ length: 40 }, (_, i) => ({
+  const cards = Array.from({ length: BOARD_SIZE + 4 }, (_, i) => ({
     id: `c${i}`,
     name: `Card ${i}`,
-    description: 'A person or animal',
-    photoId: null,
+    description: `Description ${i}`,
+    photoId: `stock:${String(i + 1).padStart(2, '0')}`,
+    category: 'person',
+    traits: { glasses: i % 2 === 0, hat: false, beard: false },
   }));
-  startRound(room, false, characters);
-  assert.equal(room.players.length + room.characters.length, 31);
-  assert.equal(room.characters.length, 28);
+  const players = cards.slice(0, count).map((card, i) =>
+    addPlayer(room, `Human ${i}`, card.photoId, card.id, `Human ${i}`, card.description, card.traits, 'person'),
+  );
+  startRound(room, { characters: cards });
+  return { room, players, cards };
+}
+
+test('the board has 31 cards in rows of 7, 10 and 14, including claimed characters', () => {
+  const { room, cards } = setup(4);
+  assert.equal(room.board.length, BOARD_SIZE);
+  assert.deepEqual(room.board.slice(0, 7).map((card) => card.row), Array(7).fill(0));
+  assert.deepEqual(room.board.slice(7, 17).map((card) => card.row), Array(10).fill(1));
+  assert.deepEqual(room.board.slice(17).map((card) => card.row), Array(14).fill(2));
+  assert.ok(cards.slice(0, 4).every((card) => room.board.some((entry) => entry.id === card.id)));
 });
 
-test('swiping right restores an eliminated card', () => {
-  const { room, players } = roomWith(4);
-  startRound(room);
-  const active = players[0];
-  const other = players[1];
-  swipe(room, active, other.id, false);
-  assert.ok(active.eliminated.includes(other.id));
-  swipe(room, active, other.id, true);
-  assert.ok(!active.eliminated.includes(other.id));
+test('public state never exposes private boards or per-player secrets', () => {
+  const { room, players } = setup(3);
+  selectTarget(room, players[0], players[1].id);
+  eliminate(room, players[0], players[1].id, 'c10', false);
+  const json = JSON.stringify(publicState(room));
+  assert.ok(!json.includes('"boards"'), 'no boards in public state');
+  assert.ok(!json.includes('"humanName"'), 'human names stay private to their own device');
+  assert.equal(privateState(players[0]).boards[players[1].id][0], 'c10');
+  assert.equal(privateState(players[1]).boards[players[1].id], undefined);
 });
 
-test('only the active player can act', () => {
-  const { room, players } = roomWith(3);
-  startRound(room);
-  assert.throws(() => swipe(room, players[1], players[2].id, false), GameError);
-  assert.throws(() => guess(room, players[1], players[2].id), GameError);
-  assert.throws(() => guess(room, players[0], players[0].id), GameError);
+test('a listed question gets an answer and manual elimination is per target', () => {
+  const { room, players } = setup(3);
+  selectTarget(room, players[0], players[1].id);
+  assert.equal(askQuestion(room, players[0], 'glasses', ''), players[1].id);
+  assert.equal(room.turn.awaitingAnswer, true);
+  assert.throws(() => answerQuestion(room, players[0], 'yes'), GameError);
+  answerQuestion(room, players[1], 'no');
+  assert.equal(room.turn.answer, 'no');
+  eliminate(room, players[0], players[1].id, 'c10', false);
+  assert.deepEqual(players[0].boards[players[1].id], ['c10']);
+  assert.equal(players[2].boards[players[1].id], undefined);
+  selectTarget(room, players[0], players[2].id);
+  assert.equal(players[0].boards[players[2].id], undefined, 'each friend has their own board');
 });
 
-test('tokens identify players for reconnects', () => {
-  const { room, players } = roomWith(3);
-  const found = findPlayerByToken(room, players[1].token);
-  assert.equal(found?.id, players[1].id);
+test('a catalogue answer crosses off every non-matching card automatically', () => {
+  const { room, players } = setup(3);
+  selectTarget(room, players[0], players[1].id);
+  askQuestion(room, players[0], 'glasses', '');
+  answerQuestion(room, players[1], 'yes');
+  applyQuestion(room, players[0], players[1].id);
+  const board = players[0].boards[players[1].id];
+  const glasses = room.board.filter((card) => card.traits.glasses).map((card) => card.id);
+  assert.equal(board.length, room.board.length - glasses.length);
+  assert.ok(board.every((id) => !glasses.includes(id)));
+});
+
+test('a custom question is allowed without a catalogue id', () => {
+  const { room, players } = setup(3);
+  selectTarget(room, players[0], players[1].id);
+  askQuestion(room, players[0], null, 'Do they have a red hat?');
+  assert.equal(room.turn.custom, true);
+  assert.equal(room.turn.question, 'Do they have a red hat?');
+});
+
+test('a correct accusation reveals, scores a point and passes the turn', () => {
+  const { room, players } = setup(3);
+  selectTarget(room, players[0], players[1].id);
+  accuse(room, players[0], players[1].id, players[1].characterId);
+  assert.equal(players[1].found, true);
+  assert.equal(players[0].score, 1);
+  assert.ok(room.foundIds.includes(players[1].id));
+  assert.equal(room.activeIndex, 2, 'the found player is skipped');
+});
+
+test('a wrong accusation spends the turn without scoring', () => {
+  const { room, players } = setup(3);
+  selectTarget(room, players[0], players[2].id);
+  accuse(room, players[0], players[2].id, 'c15');
+  assert.equal(players[0].score, 0);
+  assert.equal(players[2].found, false);
+  assert.equal(room.turn.targetId, null);
+  assert.equal(room.activeIndex, 1);
+});
+
+test('first to two points wins', () => {
+  const { room, players } = setup(3);
+  selectTarget(room, players[0], players[1].id);
+  accuse(room, players[0], players[1].id, players[1].characterId);
+  room.activeIndex = 0;
+  selectTarget(room, players[0], players[2].id);
+  accuse(room, players[0], players[2].id, players[2].characterId);
+  assert.equal(room.phase, 'finished');
+  assert.equal(room.winnerId, players[0].id);
+});
+
+test('a redeal keeps scores but clears boards, found marks and reassigns identities', () => {
+  const { room, players, cards } = setup(4);
+  selectTarget(room, players[0], players[1].id);
+  eliminate(room, players[0], players[1].id, 'c20', false);
+  accuse(room, players[0], players[1].id, players[1].characterId);
+  players.forEach((player) => { player.found = true; });
+  room.foundIds = players.map((player) => player.id);
+  const before = players.map((player) => player.characterId);
+  startRound(room, { redeal: true, characters: cards });
+  assert.equal(room.round, 2);
+  assert.equal(players[0].score, 1, 'scores carry forward');
+  assert.deepEqual(players[0].boards, {});
+  assert.equal(room.foundIds.length, 0);
+  assert.notDeepEqual(players.map((player) => player.characterId), before);
+});
+
+test('tokens still identify players for reconnects', () => {
+  const { room, players } = setup(3);
+  assert.equal(findPlayerByToken(room, players[1].token)?.id, players[1].id);
   assert.equal(findPlayerByToken(room, 'bad-token'), null);
+});
+
+test('next turn skips found players', () => {
+  const { room, players } = setup(3);
+  players[1].found = true;
+  nextTurn(room);
+  assert.equal(room.activeIndex, 2);
 });

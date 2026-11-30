@@ -1,0 +1,24 @@
+const base = 'http://localhost:3001';
+const api = async (body, token = null) => {
+  const r = await fetch(`${base}/api/game`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, ...body }) });
+  const d = await r.json();
+  if (!r.ok) throw new Error(`${body.action}: ${d.error}`);
+  return d;
+};
+const code = (await api({ action: 'create' })).code;
+const players = [];
+for (let i = 0; i < 3; i++) players.push(await api({ action: 'join', code, name: `Human${i}`, characterId: `stock-0${i + 1}` }));
+const started = await api({ action: 'start', code });
+console.log('board:', started.state.board.length, 'rows:', [0,1,2].map(r => started.state.board.filter(c=>c.row===r).length).join('/'));
+console.log('public has boards?', JSON.stringify(started.state).includes('"boards"'));
+const active = players[0], targetPlayer = players[1];
+const target = started.state.players.find(p => p.id === targetPlayer.playerId);
+await api({ action: 'select-target', code, token: active.token, targetId: target.id });
+await api({ action: 'ask', code, token: active.token, questionId: 'glasses' });
+await api({ action: 'answer', code, token: targetPlayer.token, answer: 'yes' });
+const applied = await api({ action: 'apply-question', code, token: active.token, targetId: target.id });
+console.log('per-target ruled out:', applied.private.boards[target.id]?.length);
+const accused = await api({ action: 'accuse', code, token: active.token, targetId: target.id, cardId: target.characterId });
+console.log('found:', accused.state.players.find(p=>p.id===target.id).found, 'score:', accused.state.players.find(p=>p.id===active.playerId).score);
+const other = await api({ action: 'next', code, token: players[2].token });
+console.log('other private boards:', JSON.stringify(other.private.boards));

@@ -13,4 +13,4 @@
 <path d="M104 156 Q120 148 136 156 M166 156 Q182 148 198 156" stroke="#102c2c" stroke-width="4" fill="none" stroke-linecap="round"/>
 <path d="M150 190 q-9 22 6 26" fill="none" stroke="#102c2c" stroke-width="4" stroke-linecap="round"/>
 <path d="M120 232 Q150 258 180 232" fill="none" stroke="#102c2c" stroke-width="5" stroke-linecap="round"/>
-<path d="M84 116 Q150 62 216 116 Z" fill="#6b4b32" stroke="#102c2c" stroke-width="4"/><rect x="74" y="112" width="152" height="14" rx="6" fill="#5a3e2a" stroke="#102c2c" stroke-width="3"/><path d="M150 224 Q124 206 110 222 Q126 240 150 226 Q174 240 190 222 Q176 206 150 224 Z" fill="#2a1c16"/></svg>
+<path d="M84 116 Q150 62 216 116 Z" fill="#6b4b32" stroke="#102c2c" stroke-width="4"/><rect x="74" y="112" width="152" height="14" rx="6" fill="#5a3e2a" stroke="#102c2c" stroke-width="3"/><path d="M150 224 Q124 206 110 222 Q126 240 150 226 Q174 240 190 222 Q176 206 150 224 Z" fill="#2a1c16"/><g fill="none" stroke="#102c2c" stroke-width="5"><rect x="90" y="164" width="52" height="38" rx="9"/><rect x="158" y="164" width="52" height="38" rx="9"/><path d="M142 180 h16"/><path d="M90 178 l-22 -6 M210 178 l22 -6"/></g></svg>

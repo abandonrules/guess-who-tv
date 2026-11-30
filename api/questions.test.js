@@ -75,6 +75,18 @@ test('joining with three picks secretly assigns a free card and food', async () 
   assert.notEqual(second.private.favoriteFood, first.private.favoriteFood);
 });
 
+test('every board card shows five foods, with the true one only on player cards', async () => {
+  await writeCharacters(STOCK_CHARACTERS);
+  const code = (await post(undefined, { action: 'create' })).code;
+  const sam = await post(code, { action: 'join', name: 'Sam', characterId: 'stock-01', favoriteFood: 'chocolate' });
+  await post(code, { action: 'join', name: 'Alex', characterId: 'stock-02', favoriteFood: 'pizza' });
+  const state = (await post(code, { action: 'start' })).state;
+  assert.equal(state.board.length, 31);
+  assert.ok(state.board.every((card) => (state.cardFoodTokens[card.id] ?? []).length === 5), 'all cards have five foods');
+  assert.ok(state.cardFoodTokens['stock-01'].includes('chocolate'), 'player card keeps its true food');
+  assert.ok(state.cardFoodTokens['stock-02'].includes('pizza'));
+});
+
 test('food questions remove food tokens but never remove the person', async () => {
   await writeCharacters(STOCK_CHARACTERS);
   const code = (await post(undefined, { action: 'create' })).code;

@@ -66,6 +66,7 @@ export function createRoom(code = newCode(), backgroundPhotoId = null) {
     guessLog: [],
     cardFoods: {},
     playerFoods: {},
+    fakeCardFoods: {},
     cardColors: {},
     cardHobbies: {},
     foodBadges: {},
@@ -177,6 +178,12 @@ export function startRound(room, { isReset = false, redeal = false, characters =
       }
       return [player.id, shuffled([favorite, ...others.slice(0, 4)])];
     }),
+  );
+  const owners = new Set(room.players.map((player) => player.characterId));
+  room.fakeCardFoods = Object.fromEntries(
+    room.board
+      .filter((card) => !owners.has(card.id))
+      .map((card) => [card.id, shuffled(FOODS.map((food) => food.id)).slice(0, 5)]),
   );
   room.cardColors = Object.fromEntries(room.board.map((card, index) => [card.id, COLORS[index % COLORS.length].id]));
   room.cardHobbies = Object.fromEntries(room.board.map((card, index) => [card.id, HOBBIES[index % HOBBIES.length].id]));
@@ -300,6 +307,7 @@ export function answerQuestion(room, player, answer) {
     askerId: asker.id,
     targetId: review.targetId,
     question: review.question,
+    questionId: review.questionId,
     answer,
     round: room.round,
   });
@@ -401,6 +409,7 @@ export function migrateRoom(room) {
   room.guessLog ??= [];
   room.cardFoods ??= {};
   room.playerFoods ??= {};
+  room.fakeCardFoods ??= {};
   room.cardColors ??= {};
   room.cardHobbies ??= {};
   room.foodBadges ??= {};
@@ -410,6 +419,12 @@ export function migrateRoom(room) {
     if (!room.playerFoods[player.id]?.length) {
       const favorite = player.favoriteFood ?? FOODS[0].id;
       room.playerFoods[player.id] = shuffled([favorite, ...FOODS.filter((food) => food.id !== favorite).slice(0, 4).map((food) => food.id)]);
+    }
+  }
+  const owners = new Set(room.players.map((player) => player.characterId));
+  for (const card of room.board) {
+    if (!owners.has(card.id) && !room.fakeCardFoods[card.id]?.length) {
+      room.fakeCardFoods[card.id] = shuffled(FOODS.map((food) => food.id)).slice(0, 5);
     }
   }
   room.board.forEach((card, index) => {
@@ -473,7 +488,10 @@ export function publicState(room) {
         .map((player) => [player.characterId, room.colorReveals[player.id]]),
     ),
     cardFoodTokens: Object.fromEntries(
-      room.players.map((player) => [player.characterId, [...(room.playerFoods[player.id] ?? [])]]),
+      room.board.map((card) => {
+        const owner = room.players.find((player) => player.characterId === card.id);
+        return [card.id, [...(owner ? room.playerFoods[owner.id] ?? [] : room.fakeCardFoods[card.id] ?? [])]];
+      }),
     ),
     foodBadges: Object.fromEntries(
       Object.entries(room.foodBadges ?? {}).map(([id, badges]) => [id, badges.map((badge) => ({ ...badge }))]),

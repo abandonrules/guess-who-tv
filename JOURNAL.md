@@ -170,6 +170,17 @@ the pass: AI `knownEliminations` was still applying public food answers to chara
 the food-token filter had an unused answer variable. Docs now describe food tokens instead of
 food-based card elimination.
 
+### 15. Two-AI duel bug and five foods on every card
+
+Added `api/ai-duel.test.js`, which creates a room with two AI players and steps the AI 80 times.
+It found a real loop: AI repeated "Is pizza their favourite food?" endlessly. Cause: public
+question-log entries stored the question text but not `questionId`, so `chooseQuestion`'s
+already-asked set was always empty. Added `questionId` to the log; 39/39 tests now pass with no
+repeats and no stalled turns.
+
+Every board card now shows five food tokens: player cards include their true favourite, decoy
+cards get five random fake foods. `cardFoodTokens` is public for all 31 cards.
+
 ## Dated log
 
 - 2026-11-28 — initial app: polling REST, Redis/memory adapter, derangement, TV + phone flow.

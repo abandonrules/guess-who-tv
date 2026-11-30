@@ -54,7 +54,7 @@ export interface RoomState {
   cardColorReveals: Record<string, string>;
   cardFoodTokens: Record<string, string[]>;
   foodBadges: Record<string, { food: string; yes: boolean }[]>;
-  questionLog: { askerId: string; targetId: string; question: string | null; answer: 'yes' | 'no'; round: number }[];
+  questionLog: { askerId: string; targetId: string; question: string | null; questionId: string | null; answer: 'yes' | 'no'; round: number }[];
   aiLog: { actor: string; action: string; detail: string; round: number }[];
   guessLog: { askerId: string; targetId: string; cardId: string; correct: boolean; round: number }[];
   players: PlayerState[];

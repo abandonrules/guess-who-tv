@@ -78,7 +78,7 @@ export function createRoom(code = newCode(), backgroundPhotoId = null) {
 }
 
 function emptyTurn() {
-  return { targetId: null, question: null, questionId: null, custom: false, awaitingAnswer: false, answer: null };
+  return { targetId: null, question: null, questionId: null, custom: false, awaitingAnswer: false, answer: null, awaitingSince: null };
 }
 
 export function addPlayer(room, name, photoId, characterId = null, humanName = null, characterDescription = null, traits = null, category = null, favoriteFood = null, favoriteColor = null, hobby = null) {
@@ -249,6 +249,7 @@ export function askQuestion(room, player, questionId, text) {
     custom: !question,
     awaitingAnswer: true,
     answer: null,
+    awaitingSince: Date.now(),
   };
   return target.id;
 }
@@ -408,7 +409,8 @@ export function nextTurn(room) {
 export function migrateRoom(room) {
   room.board ??= [];
   room.foundIds ??= [];
-  room.turn ??= { targetId: null, question: null, questionId: null, custom: false, awaitingAnswer: false, answer: null };
+  room.turn ??= { targetId: null, question: null, questionId: null, custom: false, awaitingAnswer: false, answer: null, awaitingSince: null };
+  if (room.turn.awaitingAnswer && !room.turn.awaitingSince) room.turn.awaitingSince = Date.now();
   room.review ??= null;
   room.sharedBoards ??= {};
   room.questionLog ??= [];

@@ -1,15 +1,18 @@
 # FAQ — Guess Who TV Party
 
 **Q: What do I pick when I join?**
-A: You get three screens, each with five random cards and five random foods. Pick one of each on
+A: Your name is pre-filled with a random one — change it by typing or tapping 🎲. Then you get
+three screens, each with five random cards and five random foods. Pick one of each on
 every screen; the game secretly chooses one free card and one free food from your three picks, so
 you can't tell how many of your picks were already taken. Your options stay stable while you're on
 the join screen.
 
 **Q: Can I play alone against AI players?**
 A: Yes. In the TV lobby, tap **+ Add AI player** as many times as you like. Each AI picks an
-unclaimed character and plays automatically: it asks questions, answers truthfully about its own
-card, and makes accusations on its own turns. If it asks you a question, you answer on your phone.
+unclaimed character, a random name, and plays automatically: it asks questions (of you and of
+other AI), answers truthfully about its own card, and makes accusations on its own turns. If it
+asks you a question you don't answer within 15 seconds, the game fills in the truthful answer so
+nobody gets stuck.
 
 **Q: What is favourite food for?**
 A: At join you secretly pick a favourite food. Every player gets five random food tokens beside

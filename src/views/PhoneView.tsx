@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { foodById } from '../../shared/foods.js';
 import { COLORS, HOBBIES } from '../../shared/extras.js';
+import { randomName } from '../../shared/names.js';
 import { useGame } from '../useGame';
 import { Avatar } from '../components/Avatar';
 import { Investigate } from './Investigate';
@@ -11,7 +12,7 @@ const storageKey = (code: string) => `gw:${code}`;
 
 export function PhoneView({ code }: { code: string }) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(storageKey(code)));
-  const [name, setName] = useState('');
+  const [name, setName] = useState(() => randomName());
   const [joining, setJoining] = useState(false);
   const [gallery, setGallery] = useState<Gallery | null>(null);
   const [roundIndex, setRoundIndex] = useState(0);
@@ -97,8 +98,11 @@ export function PhoneView({ code }: { code: string }) {
         <p className="eyebrow">Room {code}</p>
         <h1>Join the game</h1>
         <p className="hint-text">Pick one character and one food from each of three screens. The game secretly keeps one of each.</p>
-        <label className="field-label" htmlFor="player-name">Your name</label>
-        <input id="player-name" className="text-input" maxLength={40} placeholder="e.g. Sam" value={name} onChange={(event) => setName(event.target.value)} />
+        <label className="field-label" htmlFor="player-name">Your name (you can change it)</label>
+        <div className="name-row">
+          <input id="player-name" className="text-input" maxLength={40} placeholder="Your name" value={name} onChange={(event) => setName(event.target.value)} />
+          <button className="btn btn-ghost btn-small" onClick={() => setName(randomName([name]))} title="Pick another name">🎲</button>
+        </div>
         {!gallery ? (
           <p className="muted">Loading choices…</p>
         ) : (

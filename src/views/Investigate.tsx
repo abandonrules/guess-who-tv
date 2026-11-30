@@ -25,7 +25,7 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
   const targetId = state.turn.targetId ?? review?.targetId ?? null;
   const target = state.players.find((player) => player.id === targetId) ?? null;
   const [history, setHistory] = useState<{ cardId: string; keep: boolean }[]>([]);
-  const [mode, setMode] = useState<'board' | 'ask' | 'history'>('board');
+  const [mode, setMode] = useState<'board' | 'ask' | 'history'>(isActive ? 'ask' : 'board');
   const [questionKind, setQuestionKind] = useState<'person' | 'food' | 'color' | 'hobby'>('person');
   const [confirm, setConfirm] = useState<BoardCard | null>(null);
   const [selectedQuestion, setSelectedQuestion] = useState('');
@@ -33,8 +33,8 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
   const sessionKey = `${state.round}:${targetId}:${review?.question ?? ''}:${review?.answer ?? ''}`;
   useEffect(() => {
     setHistory([]);
-    setMode('board');
-  }, [sessionKey]);
+    setMode(isActive ? 'ask' : 'board');
+  }, [sessionKey, isActive]);
 
   const eliminated = target ? mine.boards[target.id] ?? [] : [];
   const shared = target ? state.sharedBoards[target.id] ?? [] : [];
@@ -114,10 +114,10 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
       <h1>Guessing {target.name}</h1>
       {review && <div className="banner banner-warn">“{review.question}” — {review.answer?.toUpperCase()}</div>}
       <div className="mode-tabs">
-        <button className={`btn btn-small ${mode === 'board' ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setMode('board')}>Board</button>
         {isActive && (
           <button className={`btn btn-small ${mode === 'ask' ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setMode('ask')}>Ask a question</button>
         )}
+        <button className={`btn btn-small ${mode === 'board' ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setMode('board')}>Board</button>
         <button className={`btn btn-small ${mode === 'history' ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setMode('history')}>History</button>
       </div>
 

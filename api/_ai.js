@@ -74,16 +74,19 @@ export function stepAI(room) {
     const question = QUESTIONS.find((entry) => entry.id === room.turn.questionId || entry.label === room.turn.question);
     const answer = question ? aiAnswer(room, waiting, question) : 'no';
     answerQuestion(room, waiting, answer);
-    return { actor: active.name, action: 'answered', detail: `${question?.label ?? 'question'} — ${answer}`, round: room.round };
+    return { actor: active.humanName ?? active.name, action: 'answered', detail: `${question?.label ?? 'question'} — ${answer}`, round: room.round };
   }
 
   const target = room.players.find((player) => player.id === room.turn.targetId) ?? null;
   if (!target) {
     const candidates = room.players.filter((player) => player.id !== active.id && !player.found);
     if (!candidates.length) return null;
-    const chosen = candidates[0];
+    const aiCandidates = candidates.filter((player) => player.isAI);
+    const pool = aiCandidates.length && Math.random() < 0.7 ? aiCandidates : candidates;
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
     selectTarget(room, active, chosen.id);
-    return { actor: active.name, action: 'questioning', detail: chosen.name, round: room.round };
+    const display = chosen.humanName ?? chosen.name;
+    return { actor: active.humanName ?? active.name, action: 'questioning', detail: display, round: room.round };
   }
 
   const removed = knownEliminations(room, active, target.id);
@@ -93,15 +96,15 @@ export function stepAI(room) {
       const card = remaining[0];
       const correct = card.id === target.characterId;
       accuse(room, active, target.id, card.id);
-      return { actor: active.name, action: 'guessed', detail: `${target.name} = ${card.name} (${correct ? 'correct' : 'wrong'})`, round: room.round };
+      return { actor: active.humanName ?? active.name, action: 'guessed', detail: `${target.humanName ?? target.name} = ${card.name} (${correct ? 'correct' : 'wrong'})`, round: room.round };
     }
     const question = chooseQuestion(room, active, target.id);
     if (!question) {
       nextTurn(room);
-      return { actor: active.name, action: 'passed', detail: '', round: room.round };
+      return { actor: active.humanName ?? active.name, action: 'passed', detail: '', round: room.round };
     }
     askQuestion(room, active, question.id, null);
-    return { actor: active.name, action: 'asked', detail: `${target.name}: ${question.label}`, round: room.round };
+    return { actor: active.humanName ?? active.name, action: 'asked', detail: `${target.humanName ?? target.name}: ${question.label}`, round: room.round };
   }
   return null;
 }

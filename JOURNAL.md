@@ -181,6 +181,18 @@ repeats and no stalled turns.
 Every board card now shows five food tokens: player cards include their true favourite, decoy
 cards get five random fake foods. `cardFoodTokens` is public for all 31 cards.
 
+### 16. Stalls, random names and AI targets
+
+A live room sat at "AI is questioning Sam" with `awaitingAnswer:true` and no response. Added a
+15-second timeout: on the next poll the server answers listed questions truthfully from the
+target's card and logs it. Old rooms get `awaitingSince` during migration.
+
+AI always picked `candidates[0]`, which was the human when the human joined first — so AI never
+questioned other AI. It now prefers other AI about 70% of the time and picks randomly. AI log
+entries use public human names rather than the internal character names. Added `shared/names.js`:
+human names are pre-filled randomly on the join screen (with a 🎲 reroll), and AI get unique
+random names. Phone tabs now start with **Ask a question**, then Board, then History.
+
 ## Dated log
 
 - 2026-11-28 — initial app: polling REST, Redis/memory adapter, derangement, TV + phone flow.

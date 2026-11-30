@@ -57,6 +57,29 @@ test('a fill-in-the-blank question to an AI is answered from its card', async ()
   assert.deepEqual([...(mine.private.boards[ai.id] ?? [])].sort(), expected.sort());
 });
 
+test('AI questions other AI even with a human in the room, and has a random name', async () => {
+  await writeCharacters(STOCK_CHARACTERS);
+  const code = (await post(undefined, { action: 'create' })).code;
+  await post(code, { action: 'join', name: 'Sam', characterId: 'stock-01' });
+  const added = await post(code, { action: 'add-ai', count: 2 });
+  const aiNames = added.state.players.filter((player) => player.isAI).map((player) => player.name);
+  assert.equal(new Set(aiNames).size, 2, 'AI names are unique');
+  assert.ok(aiNames.every((name) => name !== 'Sam' && !name.startsWith('AI ')), 'AI names are random');
+
+  let started = await post(code, { action: 'start' });
+  for (let i = 0; i < 5 && !started.state.players[started.state.activeIndex].isAI; i += 1) {
+    started = await post(code, { action: 'next' });
+  }
+  for (let i = 0; i < 12; i += 1) {
+    const state = (await view(code)).state;
+    if (state.phase !== 'playing' || !state.players[state.activeIndex].isAI) break;
+    await post(code, { action: 'ai-step' });
+  }
+  const state = (await view(code)).state;
+  const targets = state.aiLog.filter((entry) => entry.action === 'questioning').map((entry) => entry.detail);
+  assert.ok(targets.some((name) => aiNames.includes(name)), `AI never questioned another AI: ${targets.join(', ')}`);
+});
+
 test('AI does not repeat questions it has already asked', async () => {
   await writeCharacters(STOCK_CHARACTERS);
   const code = (await post(undefined, { action: 'create' })).code;

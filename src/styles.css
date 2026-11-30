@@ -191,6 +191,8 @@ html[data-view="phone"] body { background: radial-gradient(700px 500px at 50% 0%
 .waiting-row:last-child { border-bottom: 0; }
 .waiting-row strong { margin-left: auto; color: var(--accent); }
 .host-tag { margin-left: auto; font-size: .65rem; font-weight: 800; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 2px 6px; }
+.name-row { display: flex; gap: 8px; align-items: center; }
+.name-row .text-input { flex: 1; }
 .food-picker { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .food-choice { font-size: 1.6rem; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
 .food-choice.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,204,77,.2); }

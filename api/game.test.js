@@ -1,10 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { writeCharacters } = await import('./_store.js');
+const { writeCharacters, readRoom, writeRoom } = await import('./_store.js');
 const { STOCK_CHARACTERS } = await import('./_stock.js');
 const { default: handler } = await import('./game.js');
-const { call } = await import('./_test-helpers.js');
+const { call, poll } = await import('./_test-helpers.js');
+
+test('a stalled human answer resolves truthfully after the timeout', async () => {
+  await writeCharacters(Array.from({ length: 31 }, (_, i) => ({
+    id: `stock-${String(i + 1).padStart(2, '0')}`,
+    name: `Card ${i}`,
+    description: '',
+    photoId: `stock:${String(i + 1).padStart(2, '0')}`,
+    category: 'person',
+    traits: { glasses: i % 2 === 0, hat: false, beard: false },
+    active: true,
+  })));
+  const code = (await call(handler, { action: 'create' })).code;
+  const sam = await call(handler, { action: 'join', code, name: 'Sam', characterId: 'stock-01' });
+  await call(handler, { action: 'add-ai', code, count: 1 });
+  await call(handler, { action: 'start', code });
+  const room = await readRoom(code);
+  room.turn = {
+    targetId: sam.playerId,
+    question: 'Do they wear glasses?',
+    questionId: 'glasses',
+    custom: false,
+    awaitingAnswer: true,
+    answer: null,
+    awaitingSince: Date.now() - 20_000,
+  };
+  await writeRoom(room);
+  const state = (await poll(handler, code)).state;
+  assert.equal(state.turn.awaitingAnswer, false, 'stalled question was resolved');
+  assert.ok(state.questionLog.length > 0, 'answer was recorded publicly');
+});
 
 test('a full question-and-accusation turn works over the API', async () => {
   const cards = Array.from({ length: 31 }, (_, i) => ({

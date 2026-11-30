@@ -2,6 +2,7 @@ import { sendJson, readBody } from './_http.js';
 import { QUESTIONS, matchesQuestion } from '../shared/questions.js';
 import { FOODS } from '../shared/foods.js';
 import { COLORS, HOBBIES } from '../shared/extras.js';
+import { randomName } from '../shared/names.js';
 import { stepAI } from './_ai.js';
 import { readRoom, writeRoom, readCharacters, readSettings } from './_store.js';
 import {
@@ -23,6 +24,19 @@ import {
   privateState,
   migrateRoom,
 } from './_lib.js';
+
+const ANSWER_TIMEOUT_MS = 15_000;
+
+function truthfulAnswer(room, target) {
+  const question = QUESTIONS.find((entry) => entry.id === room.turn.questionId);
+  const card = room.board.find((entry) => entry.id === target.characterId);
+  if (!question || !card) return 'no';
+  const matches = matchesQuestion(
+    { ...card, food: room.cardFoods[card.id], color: room.cardColors[card.id], hobby: room.cardHobbies[card.id] },
+    question,
+  );
+  return matches ? 'yes' : 'no';
+}
 
 function response(room, player) {
   return {
@@ -55,6 +69,19 @@ export default async function handler(req, res) {
       const room = await readRoom(code);
       if (!room) return sendJson(res, 404, { error: 'Room not found. Check the code and try again.' });
       migrateRoom(room);
+      if (
+        room.phase === 'playing' &&
+        room.turn.awaitingAnswer &&
+        room.turn.awaitingSince &&
+        Date.now() - room.turn.awaitingSince > ANSWER_TIMEOUT_MS
+      ) {
+        const target = room.players.find((entry) => entry.id === room.turn.targetId);
+        if (target && !target.isAI && room.turn.questionId) {
+          answerQuestion(room, target, truthfulAnswer(room, target));
+          room.version += 1;
+          await writeRoom(room);
+        }
+      }
       const since = Number(url.searchParams.get('since') ?? 0) || 0;
       if (room.version <= since) return sendJson(res, 200, { version: room.version, unchanged: true });
       return sendJson(res, 200, response(room, findPlayerByToken(room, token)));
@@ -148,7 +175,8 @@ export default async function handler(req, res) {
       for (let i = 0; i < requested; i += 1) {
         const index = Math.floor(Math.random() * available.length);
         const card = available.splice(index, 1)[0];
-        const humanName = `AI ${room.players.filter((entry) => entry.isAI).length + 1}`;
+        const usedNames = [...room.players.map((entry) => entry.humanName), ...room.players.map((entry) => entry.name)];
+        const humanName = randomName(usedNames);
         const usedFoods = new Set(room.players.map((entry) => entry.favoriteFood).filter(Boolean));
         const food = FOODS.find((entry) => !usedFoods.has(entry.id))?.id ?? null;
         const color = COLORS[Math.floor(Math.random() * COLORS.length)].id;

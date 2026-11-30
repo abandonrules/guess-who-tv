@@ -200,8 +200,8 @@ export function TvView({ roomCode }: { roomCode: string }) {
                   </div>
                 )}
                 <div className="card-rows">
-                  {rows.map(({ size, row }, index) => (
-                    <div className="card-row" style={{ '--columns': size } as CSSProperties} key={index}>
+                  {rows.map((row, index) => (
+                    <div className="card-row" style={{ '--columns': row.length } as CSSProperties} key={index}>
                       {row.map((card) => (
                         <BoardCardView key={card.id} card={card} state={state} remaining={state.publicBoard.remaining} />
                       ))}

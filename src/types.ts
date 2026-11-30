@@ -49,6 +49,7 @@ export interface RoomState {
   turn: TurnState;
   review: { askerId: string; targetId: string; question: string | null; questionId: string | null; answer: 'yes' | 'no' } | null;
   publicBoard: { ownerId: string | null; targetId: string | null; remaining: string[] };
+  globalRemoved: string[];
   playerFoods: Record<string, string[]>;
   colorReveals: Record<string, string>;
   cardColorReveals: Record<string, string>;

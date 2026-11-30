@@ -105,18 +105,8 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
   return (
     <section className="investigate">
       <p className="eyebrow">{review ? `Reviewing ${target.name}'s answers` : `Investigating ${target.name}`}</p>
-      <h1>{remaining.length} suspects left for {target.name}</h1>
+      <h1>Guessing {target.name}</h1>
       {review && <div className="banner banner-warn">“{review.question}” — {review.answer?.toUpperCase()}</div>}
-      <div className="board-summary">
-        {state.players
-          .filter((player) => player.id !== me.id)
-          .map((player) => (
-            <span key={player.id} className={player.id === target.id ? 'active' : ''}>
-              {player.name}: {state.board.length - (mine.boards[player.id]?.length ?? 0)}
-            </span>
-          ))}
-      </div>
-
       <div className="mode-tabs">
         <button className={`btn btn-small ${mode === 'board' ? 'btn-secondary' : 'btn-ghost'}`} onClick={() => setMode('board')}>Board</button>
         {isActive && (

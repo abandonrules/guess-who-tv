@@ -182,11 +182,11 @@ export function TvView({ roomCode }: { roomCode: string }) {
                   <div className="suspect-feed">
                     <div className="suspect-feed-copy">
                       <strong>
-                        {state.publicBoard.remaining.length} suspects left for{' '}
-                        {state.players.find((player) => player.id === state.publicBoard.targetId)?.name}
+                        NOW GUESSING: {state.players.find((player) => player.id === state.publicBoard.targetId)?.name}
                       </strong>
                       <small>
-                        {state.players.find((player) => player.id === state.publicBoard.ownerId)?.name}'s board · live
+                        {state.players.find((player) => player.id === state.publicBoard.ownerId)?.name}'s board ·{' '}
+                        {state.publicBoard.remaining.length} suspects left · live
                       </small>
                     </div>
                     <div className="suspect-chips">

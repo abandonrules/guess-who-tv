@@ -6,6 +6,7 @@ const { writeCharacters, readRoom } = await import('./_store.js');
 const { STOCK_CHARACTERS } = await import('./_stock.js');
 const { matchesQuestion, questionById } = await import('../shared/questions.js');
 const { default: handler } = await import('./game.js');
+const { knownEliminations } = await import('./_ai.js');
 
 function respond(req) {
   const res = {
@@ -80,6 +81,25 @@ test('a fill-in-the-blank question to an AI is answered from its card', async ()
   assert.ok(!(view.state.turn.awaitingAnswer && waiting?.isAI), 'AI must not leave a question waiting');
   const expected = view.state.board.filter((card) => (card.row === 2) !== (row === 2)).map((card) => card.id);
   assert.deepEqual([...(view.private.boards[ai.id] ?? [])].sort(), expected.sort());
+});
+
+test('AI learns from questions other players asked publicly', async () => {
+  await writeCharacters(STOCK_CHARACTERS);
+  const code = (await call({ action: 'create' })).code;
+  const sam = await call({ action: 'join', code, name: 'Sam', characterId: 'stock-01' });
+  await call({ action: 'add-ai', code, count: 1 });
+  let started = await call({ action: 'start', code });
+  for (let i = 0; i < 5 && !started.state.players[started.state.activeIndex].isAI; i += 1) {
+    started = await call({ action: 'next', code });
+  }
+  assert.ok(started.state.players[started.state.activeIndex].isAI);
+  await call({ action: 'ai-step', code }); // pick target
+  await call({ action: 'ai-step', code }); // ask question
+  await call({ action: 'answer', code, token: sam.token, answer: 'no' });
+  const room = await readRoom(code);
+  const aiRecord = room.players.find((player) => player.isAI);
+  const learned = knownEliminations(room, aiRecord, sam.playerId);
+  assert.ok(learned.size > 0, 'public answer crossed off cards for the AI');
 });
 
 test('host adds AI players that pick unique cards and answer truthfully', async () => {

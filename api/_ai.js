@@ -1,10 +1,33 @@
-import { QUESTIONS, matchesQuestion } from '../shared/questions.js';
+import { QUESTIONS, matchesQuestion, questionById } from '../shared/questions.js';
 import { selectTarget, askQuestion, answerQuestion, accuse, nextTurn } from './_lib.js';
 
+function enrichedCard(room, card) {
+  return {
+    ...card,
+    food: room.cardFoods[card.id],
+    color: room.cardColors[card.id],
+    hobby: room.cardHobbies[card.id],
+  };
+}
+
+// AI reads the public question log as well as its own swipes.
+export function knownEliminations(room, asker, targetId) {
+  const removed = new Set(asker.boards[targetId] ?? []);
+  for (const entry of room.questionLog) {
+    if (entry.targetId !== targetId) continue;
+    const question = questionById(entry.questionId);
+    if (!question) continue;
+    for (const card of room.board) {
+      if (matchesQuestion(enrichedCard(room, card), question) !== (entry.answer === 'yes')) removed.add(card.id);
+    }
+  }
+  return removed;
+}
+
 function chooseQuestion(room, asker, targetId) {
-  const removed = asker.boards[targetId] ?? [];
+  const removed = knownEliminations(room, asker, targetId);
   const candidates = room.board
-    .filter((card) => !removed.includes(card.id))
+    .filter((card) => !removed.has(card.id))
     .map((card) => ({
       ...card,
       food: room.cardFoods[card.id],
@@ -27,10 +50,7 @@ function chooseQuestion(room, asker, targetId) {
 function aiAnswer(room, target, question) {
   const card = room.board.find((entry) => entry.id === target.characterId);
   if (!card) return 'no';
-  const answerable = matchesQuestion(
-    { ...card, food: room.cardFoods[card.id], color: room.cardColors[card.id], hobby: room.cardHobbies[card.id] },
-    question,
-  );
+  const answerable = matchesQuestion(enrichedCard(room, card), question);
   return answerable ? 'yes' : 'no';
 }
 
@@ -59,8 +79,8 @@ export function stepAI(room) {
     return { actor: active.name, action: 'questioning', detail: chosen.name, round: room.round };
   }
 
-  const removed = active.boards[target.id] ?? [];
-  const remaining = room.board.filter((card) => !removed.includes(card.id));
+  const removed = knownEliminations(room, active, target.id);
+  const remaining = room.board.filter((card) => !removed.has(card.id));
   if (!room.turn.question) {
     if (remaining.length === 1 && !target.found) {
       const card = remaining[0];

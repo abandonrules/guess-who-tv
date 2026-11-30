@@ -268,7 +268,7 @@ html[data-view="phone"] body { background: radial-gradient(700px 500px at 50% 0%
 .ai-log { background: rgba(141,123,214,.1); border: 1px solid rgba(141,123,214,.35); border-radius: 14px; padding: 8px 14px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: .78rem; }
 .ai-log > div { display: flex; gap: 10px; flex-wrap: wrap; color: #d7cffb; }
 .suspect-feed { background: var(--panel); border: 1px solid rgba(255,204,77,.35); border-radius: 16px; padding: 10px 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.suspect-feed-copy strong { display: block; font-size: 1.05rem; }
+.suspect-feed-copy strong { display: block; font-size: 1.35rem; color: var(--accent); letter-spacing: .04em; }
 .suspect-feed-copy small { color: var(--muted); font-size: .72rem; }
 .suspect-chips { display: flex; flex-wrap: wrap; gap: 5px; max-height: 58px; overflow: hidden; }
 .suspect-chips span { background: rgba(255,204,77,.12); border: 1px solid rgba(255,204,77,.3); border-radius: 999px; padding: 3px 8px; font-size: .68rem; color: #ffe3a3; }

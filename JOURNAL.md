@@ -130,6 +130,14 @@ card), food answers cross off cards and place a public ✓/✗ badge on the play
 the AI API test to assert the applied answer through the asker's private board rather than a review
 object that a following AI turn clears. `play_game.py --ai 3` completed a full human-vs-AI game.
 
+### 11. AI-to-AI questions stalled
+
+The TV showed "AI 1 is questioning AI 2 — waiting for answer" forever. Cause: the API's
+`ask` action auto-answers AI targets, but `runAI()` calls `askQuestion()` directly, bypassing that
+hook. Fixed by answering immediately in `_ai.js` after an AI asks another AI, using that AI's own
+card traits/food. Regression test starts a room where the first three players are AI and asserts no
+AI-target question is left awaiting and that AI boards were updated.
+
 ## Dated log
 
 - 2026-11-28 — initial app: polling REST, Redis/memory adapter, derangement, TV + phone flow.

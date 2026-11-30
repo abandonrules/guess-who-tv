@@ -37,6 +37,19 @@ function poll(code, token) {
     .then((result) => result.body);
 }
 
+test('AI-to-AI questions are answered immediately instead of waiting forever', async () => {
+  await writeCharacters(STOCK_CHARACTERS);
+  const code = (await call({ action: 'create' })).code;
+  await call({ action: 'add-ai', code, count: 3 });
+  await call({ action: 'join', code, name: 'Sam', characterId: 'stock-01' });
+  const started = await call({ action: 'start', code });
+  const targetId = started.state.turn.targetId;
+  const target = started.state.players.find((player) => player.id === targetId);
+  assert.ok(!(started.state.turn.awaitingAnswer && target?.isAI), 'an AI question must not wait for an AI answer');
+  const room = await readRoom(code);
+  assert.ok(room.players.filter((player) => player.isAI).some((player) => Object.keys(player.boards).length > 0), 'AI questions produced deductions');
+});
+
 test('host adds AI players that pick unique cards and play automatically', async () => {
   await writeCharacters(STOCK_CHARACTERS);
   const code = (await call({ action: 'create' })).code;

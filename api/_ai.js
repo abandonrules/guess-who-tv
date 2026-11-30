@@ -60,6 +60,9 @@ export function runAI(room) {
         continue;
       }
       askQuestion(room, active, question.id, null);
+      if (room.turn.awaitingAnswer && target.isAI) {
+        answerQuestion(room, target, aiAnswer(room, target, question));
+      }
       continue;
     }
 

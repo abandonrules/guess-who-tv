@@ -81,13 +81,10 @@ export interface CharacterCard {
   traits?: CardTraits;
 }
 
-export interface GalleryCharacter extends CharacterCard {
-  claimed: boolean;
-}
+export interface GalleryCharacter extends CharacterCard {}
 
 export interface Gallery {
   characters: GalleryCharacter[];
-  takenPhotos: { id: string; name: string; photoId: string | null }[];
 }
 
 export const photoUrl = (id: string | null): string | null => {

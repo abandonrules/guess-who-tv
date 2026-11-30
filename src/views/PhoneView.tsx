@@ -88,13 +88,11 @@ export function PhoneView({ code }: { code: string }) {
                 <button
                   key={character.id}
                   className={`photo-choice ${selectedCharacterId === character.id ? 'selected' : ''}`}
-                  disabled={character.claimed}
                   title={character.description}
                   onClick={() => { setSelectedCharacterId(character.id); setPhotoId(character.photoId); setPreview(url); }}
                 >
                   {url ? <img src={url} alt={character.name} /> : <span>{character.name.slice(0, 1).toUpperCase()}</span>}
                   <small>{character.name}</small>
-                  {character.claimed && <span className="taken">TAKEN</span>}
                 </button>
               );
             })}

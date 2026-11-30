@@ -7,6 +7,7 @@ process.env.PHOTO_TTL_SECONDS = '1';
 const { writeRoom, readRoom, writePhoto, readPhoto, readCharacters, writeCharacters } = await import('./_store.js');
 const { STOCK_CHARACTERS } = await import('./_stock.js');
 const { QUESTIONS, matchesQuestion } = await import('../shared/questions.js');
+const { FOODS } = await import('../shared/foods.js');
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -31,7 +32,10 @@ test('every stock card has a definite answer to every catalogue question', () =>
   assert.equal(STOCK_CHARACTERS.length, 31);
   for (const question of QUESTIONS) {
     for (const [index, card] of STOCK_CHARACTERS.entries()) {
-      const result = matchesQuestion({ ...card, row: index < 7 ? 0 : index < 17 ? 1 : 2 }, question);
+      const result = matchesQuestion(
+        { ...card, row: index < 7 ? 0 : index < 17 ? 1 : 2, food: FOODS[index % FOODS.length].id },
+        question,
+      );
       assert.equal(typeof result, 'boolean', `${card.name} has no answer for ${question.id}`);
     }
   }

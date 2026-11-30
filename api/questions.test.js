@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 
-const { writeCharacters } = await import('./_store.js');
+const { writeCharacters, readRoom } = await import('./_store.js');
 const { STOCK_CHARACTERS } = await import('./_stock.js');
 const { QUESTIONS, matchesQuestion } = await import('../shared/questions.js');
 const { default: handler } = await import('./game.js');
@@ -44,8 +44,10 @@ test('every catalogue question via the API crosses off exactly the non-matching 
     assert.equal(fresh.status, 200, `${question.id}: reset failed`);
     const board = fresh.body.state.board;
     assert.equal(board.length, 31, `${question.id}: board size`);
+    const foods = (await readRoom(code)).cardFoods;
+    const withFood = (card) => ({ ...card, food: foods[card.id] });
 
-    const targetCard = board.find((card) => card.id === STOCK_CHARACTERS[1].id);
+    const targetCard = withFood(board.find((card) => card.id === STOCK_CHARACTERS[1].id));
     const truth = matchesQuestion(targetCard, question);
     assert.equal(typeof truth, 'boolean', `${question.id}: no definite answer for the target card`);
 
@@ -57,10 +59,31 @@ test('every catalogue question via the API crosses off exactly the non-matching 
     const view = await poll(code, sam.body.token);
     const eliminated = view.body.private.boards[alex.body.playerId] ?? [];
     const expected = board
-      .filter((card) => matchesQuestion(card, question) !== truth)
+      .filter((card) => matchesQuestion(withFood(card), question) !== truth)
       .map((card) => card.id)
       .sort();
     assert.deepEqual([...eliminated].sort(), expected, `${question.id}: wrong cards crossed off`);
     assert.ok(!expected.includes(targetCard.id), `${question.id}: the true card was crossed off`);
   }
+});
+
+test('food questions use the chosen favourite, cross off cards and place a badge', async () => {
+  await writeCharacters(STOCK_CHARACTERS);
+  const code = (await call({ action: 'create' })).body.code;
+  const human = (await call({ action: 'join', code, name: 'Sam', characterId: 'stock-01', favoriteFood: 'pizza' })).body;
+  await call({ action: 'add-ai', code, count: 1 });
+  const started = (await call({ action: 'start', code })).body;
+  const ai = started.state.players.find((player) => player.isAI);
+  const room = await readRoom(code);
+  const aiRecord = room.players.find((player) => player.id === ai.id);
+  const aiFood = room.cardFoods[aiRecord.characterId];
+  assert.equal(aiRecord.favoriteFood, aiFood, 'AI card carries its own favourite food');
+  assert.equal(room.players.find((player) => player.id === human.playerId).favoriteFood, 'pizza');
+
+  await call({ action: 'select-target', code, token: human.token, targetId: ai.id });
+  await call({ action: 'ask', code, token: human.token, questionId: `food-${aiFood}` });
+  const view = (await poll(code, human.token)).body;
+  const badges = view.state.foodBadges[ai.id] ?? [];
+  assert.ok(badges.some((badge) => badge.food === aiFood && badge.yes === true), 'accepted food is placed on the player');
+  assert.ok((view.private.boards[ai.id] ?? []).length > 0, 'food answer crossed off non-matching cards');
 });

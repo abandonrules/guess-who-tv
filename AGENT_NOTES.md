@@ -53,6 +53,19 @@ deliberately left out, and how to verify changes.
 - The stock manifest carries `category` and `traits` (glasses/hat/beard) so listed questions can
   auto-cross. Admin-added cards default to `person` with all traits false.
 
+## AI and food
+
+- `add-ai` (lobby only) assigns each AI an unclaimed library card and a unique food. AI players are
+  marked `isAI` publicly with a letter avatar; their card stays private like a human's.
+- `api/_ai.js` drives consecutive AI turns after each mutation. It stops whenever a human owes a
+  Yes/No answer. AI answers are computed from `room.cardFoods` and the card traits, so food
+  questions work for AI too.
+- Foods live in `shared/foods.js`; every board card gets a hidden food at `startRound`, with a
+  player's chosen food overriding their own card. Foods are never in public board data. A food
+  answer adds a public badge (`room.foodBadges`) shown on the TV and applies the normal cross-off.
+- The phone hides person questions whose answer is uniform across remaining suspects, but always
+  shows food questions because foods are secret.
+
 ## Design decisions
 
 ### Polling instead of WebSockets

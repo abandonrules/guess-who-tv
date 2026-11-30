@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { questionById, matchesQuestion } from '../shared/questions.js';
+import { FOODS } from '../shared/foods.js';
 
 export class GameError extends Error {
   constructor(message) {
@@ -59,6 +60,8 @@ export function createRoom(code = newCode(), backgroundPhotoId = null) {
     foundIds: [],
     turn: emptyTurn(),
     review: null,
+    cardFoods: {},
+    foodBadges: {},
     backgroundPhotoId,
     createdAt: Date.now(),
   };
@@ -68,7 +71,7 @@ function emptyTurn() {
   return { targetId: null, question: null, questionId: null, custom: false, awaitingAnswer: false, answer: null };
 }
 
-export function addPlayer(room, name, photoId, characterId = null, humanName = null, characterDescription = null, traits = null, category = null) {
+export function addPlayer(room, name, photoId, characterId = null, humanName = null, characterDescription = null, traits = null, category = null, favoriteFood = null) {
   if (room.phase !== 'lobby') throw new GameError('This game has already started.');
   const cleanName = String(name ?? '').trim().slice(0, 40);
   if (!cleanName) throw new GameError('Please enter your name.');
@@ -86,6 +89,8 @@ export function addPlayer(room, name, photoId, characterId = null, humanName = n
     score: 0,
     boards: {},
     found: false,
+    isAI: false,
+    favoriteFood,
   };
   room.players.push(player);
   if (!room.hostId) room.hostId = player.id;
@@ -142,6 +147,16 @@ export function startRound(room, { isReset = false, redeal = false, characters =
     room.round = isReset ? room.round + 1 : 1;
   }
   room.board = buildBoard(characters);
+  // Every card has a hidden favourite food; a player's own choice wins on their card.
+  room.cardFoods = Object.fromEntries(
+    room.board.map((card, index) => [card.id, FOODS[index % FOODS.length].id]),
+  );
+  for (const player of room.players) {
+    if (player.favoriteFood && room.cardFoods[player.characterId]) {
+      room.cardFoods[player.characterId] = player.favoriteFood;
+    }
+  }
+  room.foodBadges = {};
   room.phase = 'playing';
   room.winnerId = null;
   room.activeIndex = 0;
@@ -202,7 +217,7 @@ function applyCatalogueAnswer(room, asker, targetId, questionId, answer) {
   const board = asker.boards[targetId] ?? (asker.boards[targetId] = []);
   const answerYes = answer === 'yes';
   for (const card of room.board) {
-    const matches = matchesQuestion(card, question);
+    const matches = matchesQuestion({ ...card, food: room.cardFoods[card.id] }, question);
     // Every catalogue question has a definite answer for every card in the deck.
     if (matches !== null && matches !== answerYes && !board.includes(card.id)) board.push(card.id);
   }
@@ -222,7 +237,16 @@ export function answerQuestion(room, player, answer) {
     questionId: room.turn.questionId,
     answer,
   };
-  if (review.questionId) applyCatalogueAnswer(room, asker, review.targetId, review.questionId, answer);
+  const question = review.questionId ? questionById(review.questionId) : null;
+  if (question) {
+    applyCatalogueAnswer(room, asker, review.targetId, review.questionId, answer);
+    if (question.food) {
+      const badges = room.foodBadges[review.targetId] ?? (room.foodBadges[review.targetId] = []);
+      const existing = badges.find((badge) => badge.food === question.food);
+      if (existing) existing.yes = answer === 'yes';
+      else badges.push({ food: question.food, yes: answer === 'yes' });
+    }
+  }
   // Asking a question spends the turn; the asker keeps the private review deck.
   advanceTurn(room);
   room.review = review;
@@ -325,6 +349,9 @@ export function publicState(room) {
     foundIds: [...room.foundIds],
     turn: { ...room.turn },
     review: room.review ? { ...room.review } : null,
+    foodBadges: Object.fromEntries(
+      Object.entries(room.foodBadges).map(([id, badges]) => [id, badges.map((badge) => ({ ...badge }))]),
+    ),
     publicBoard: {
       ownerId,
       targetId,
@@ -338,6 +365,7 @@ export function publicState(room) {
       photoId: null,
       score: p.score,
       found: p.found,
+      isAI: Boolean(p.isAI),
       isHost: room.hostId === p.id,
     })),
     reveals: room.players
@@ -351,6 +379,7 @@ export function privateState(player) {
   return {
     playerId: player.id,
     youName: player.humanName ?? player.name,
+    favoriteFood: player.favoriteFood ?? null,
     secretCharacterId: player.characterId,
     boards: Object.fromEntries(Object.entries(player.boards).map(([id, list]) => [id, [...list]])),
   };

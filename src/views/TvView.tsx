@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { foodById } from '../../shared/foods.js';
 import { useGame } from '../useGame';
 import { Avatar } from '../components/Avatar';
 import { InviteLink } from '../components/InviteLink';
@@ -108,10 +109,14 @@ export function TvView({ roomCode }: { roomCode: string }) {
                     <div className="lobby-player" key={player.id}>
                       <Avatar player={player} size={64} />
                       <span>{player.name}</span>
+                      {player.isAI && <span className="ai-tag">AI</span>}
                     </div>
                   ))}
                   {state.players.length === 0 && <p className="muted">No players yet — scan the code!</p>}
                 </div>
+                <button className="btn btn-secondary" onClick={() => void post('add-ai', { count: 1 })}>
+                  + Add AI player
+                </button>
                 <button className="btn btn-primary btn-xl" disabled={state.players.length < 2} onClick={() => void post('start')}>
                   {state.players.length < 2 ? 'Need at least 2 players' : 'Start game →'}
                 </button>
@@ -124,6 +129,12 @@ export function TvView({ roomCode }: { roomCode: string }) {
                   <div className={`score-chip ${player.id === active?.id ? 'active' : ''} ${player.found ? 'solved' : ''}`} key={player.id}>
                     <Avatar player={player} size={34} />
                     <span className="score-name">{player.name}</span>
+                    {player.isAI && <span className="ai-tag">AI</span>}
+                    {(state.foodBadges[player.id] ?? []).map((badge) => (
+                      <span key={badge.food} className={`food-badge ${badge.yes ? 'yes' : 'no'}`} title={`${foodById(badge.food)?.label}: ${badge.yes ? 'yes' : 'no'}`}>
+                        {foodById(badge.food)?.emoji}{badge.yes ? '✓' : '✗'}
+                      </span>
+                    ))}
                     <span className="score-count">{player.score} pts{player.found ? ' · found' : ''}</span>
                   </div>
                 ))}

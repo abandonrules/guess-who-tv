@@ -3,6 +3,7 @@ export interface Question {
   label: string;
   trait: string;
   value: string | number | boolean;
+  food?: string;
 }
 
 export const QUESTIONS: Question[];

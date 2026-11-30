@@ -121,6 +121,15 @@ The TV now receives `publicBoard` (only the active/reviewer's remaining ids for 
 target) and renders a live suspect list, satisfying "the TV should update in realtime with that
 person's suspect list" without exposing anyone else's board.
 
+### 10. AI opponents and food questions
+
+Added host-created AI players (`add-ai`, lobby only) that claim unclaimed cards, take turns via
+`api/_ai.js`, and stop when a human owes an answer. Added a secret favourite food per player and a
+food question axis: every card gets a hidden food at start (the player's choice wins on their own
+card), food answers cross off cards and place a public ✓/✗ badge on the player's TV chip. Fixed
+the AI API test to assert the applied answer through the asker's private board rather than a review
+object that a following AI turn clears. `play_game.py --ai 3` completed a full human-vs-AI game.
+
 ## Dated log
 
 - 2026-11-28 — initial app: polling REST, Redis/memory adapter, derangement, TV + phone flow.
@@ -133,6 +142,7 @@ person's suspect list" without exposing anyone else's board.
 - 2026-11-29 — repo moved under `~/code`, smoke scripts and journal committed into it.
 - 2026-11-29 — Python headless playtest; fixed public secret leak and two turn/deadlock bugs.
 - 2026-11-29 — swipe-deck UX, known question answers, live TV suspect list, per-question API test.
+- 2026-11-29 — AI opponents and food questions; all API tests green again.
 
 ## Status
 

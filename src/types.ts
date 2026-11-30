@@ -23,6 +23,7 @@ export interface PlayerState {
   characterId: string | null;
   score: number;
   found: boolean;
+  isAI: boolean;
   isHost: boolean;
 }
 
@@ -48,12 +49,14 @@ export interface RoomState {
   turn: TurnState;
   review: { askerId: string; targetId: string; question: string | null; questionId: string | null; answer: 'yes' | 'no' } | null;
   publicBoard: { ownerId: string | null; targetId: string | null; remaining: string[] };
+  foodBadges: Record<string, { food: string; yes: boolean }[]>;
   players: PlayerState[];
 }
 
 export interface PrivateState {
   playerId: string;
   youName: string;
+  favoriteFood: string | null;
   secretCharacterId: string | null;
   boards: Record<string, string[]>;
 }

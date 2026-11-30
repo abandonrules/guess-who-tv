@@ -46,6 +46,7 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
   const top = deck[0] ?? null;
   // A question whose answer is already the same for every remaining card is not worth asking.
   const usefulQuestions = QUESTIONS.filter((question) => {
+    if (question.trait === 'food') return true; // foods are secret; the server knows the answers
     const answers = remaining.map((card) => matchesQuestion(card, question));
     return answers.includes(true) && answers.includes(false);
   });
@@ -98,7 +99,7 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
               <button key={player.id} className="friend-tile" onClick={() => void post('select-target', { targetId: player.id })}>
                 <Avatar player={player} size={54} />
                 <strong>{player.name}</strong>
-                <small>{state.board.length - (mine.boards[player.id]?.length ?? 0)} suspects</small>
+                <small>{player.isAI ? 'AI · ' : ''}{state.board.length - (mine.boards[player.id]?.length ?? 0)} suspects</small>
               </button>
             ))}
         </div>

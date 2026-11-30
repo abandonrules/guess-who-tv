@@ -55,6 +55,17 @@ They are ordinary library characters: admins can edit, disable or delete them, a
 picks one uses it as their identity. The artwork is generated locally with `npm run stock` — no
 image API or credits needed. Stock images are served as static files via `stock:NN` photo ids.
 
+## AI opponents and favourite foods
+
+- On the TV lobby, **+ Add AI player** creates an AI opponent. Each AI claims an unclaimed library
+  card and a unique favourite food. One human can play against as many AI players as the host adds.
+- AI players take turns automatically: they select a target, ask a catalogue question (including
+  food questions), answer questions about their own card truthfully, and accuse when narrowed to
+  one suspect. They stop and wait whenever a human owes an answer.
+- At join, each player picks a secret **favourite food**. Food questions ("Is pizza their favourite
+  food?") work like other questions: the server knows the answer from the card's assigned food and
+  crosses off disagreeing cards, then places the offered food on that player's TV chip with a ✓ or ✗.
+
 ## Admin character studio
 
 Open `/?view=admin` (linked from the landing page) and enter the `ADMIN_PASSWORD`.
@@ -188,7 +199,7 @@ id is only in their own `private` payload.
 
 ## Tests
 
-`npm test` covers the 31-card rows, per-friend boards, every catalogue question through the API,
+`npm test` covers the 31-card rows, per-friend boards, every catalogue and food question through the API, AI turns,
 auto-cross-off,
 accusations, scoring/redeal, private-state isolation, token reconnect, key expiry, admin auth/CRUD
 and the health endpoint. `scripts/*.mjs` contains repeatable API smoke tests. `JOURNAL.md` records

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { FOODS, foodById } from '../../shared/foods.js';
 import { useGame } from '../useGame';
 import { Avatar } from '../components/Avatar';
 import { PhotoInput } from '../components/PhotoInput';
@@ -17,6 +18,7 @@ export function PhoneView({ code }: { code: string }) {
   const [gallery, setGallery] = useState<Gallery | null>(null);
   const [selectedCharacterId, setSelectedCharacterId] = useState<string | null>(null);
   const [useUpload, setUseUpload] = useState(false);
+  const [favoriteFood, setFavoriteFood] = useState<string | null>(null);
   const { state, mine, error, online, post } = useGame(code, token);
 
   useEffect(() => {
@@ -49,6 +51,7 @@ export function PhoneView({ code }: { code: string }) {
         name,
         photoId: selectedCharacterId ? undefined : photoId,
         characterId: selectedCharacterId ?? undefined,
+        favoriteFood,
       });
       if (data.token) {
         localStorage.setItem(storageKey(code), data.token);
@@ -107,7 +110,20 @@ export function PhoneView({ code }: { code: string }) {
         {(useUpload || !gallery?.characters.length) && (
           <PhotoInput preview={preview} onUploaded={(id, url) => { setSelectedCharacterId(null); setPhotoId(id); setPreview(url); }} />
         )}
-        <button className="btn btn-primary btn-xl" disabled={joining || !name.trim() || !photoId} onClick={() => void join()}>
+        <p className="field-label">Your favourite food (keep it secret)</p>
+        <div className="food-picker">
+          {FOODS.map((food) => (
+            <button
+              key={food.id}
+              className={`food-choice ${favoriteFood === food.id ? 'selected' : ''}`}
+              onClick={() => setFavoriteFood(food.id)}
+              title={food.label}
+            >
+              {food.emoji}
+            </button>
+          ))}
+        </div>
+        <button className="btn btn-primary btn-xl" disabled={joining || !name.trim() || !photoId || !favoriteFood} onClick={() => void join()}>
           {joining ? 'Joining…' : 'Join game →'}
         </button>
       </section>,
@@ -124,7 +140,12 @@ export function PhoneView({ code }: { code: string }) {
       {secretUrl ? <img className="card-image" style={{ width: 68, height: 68 }} src={secretUrl} alt="" /> : <div className="card-blank">?</div>}
       <div>
         <strong>{secretCard?.name ?? 'Your card'}</strong>
-        <span>Your secret character — only you can see this.</span>
+        <span>
+          Your secret character — only you can see this.
+          {mine.favoriteFood && foodById(mine.favoriteFood) && (
+            <> Favourite food: {foodById(mine.favoriteFood)?.emoji} {foodById(mine.favoriteFood)?.label}.</>
+          )}
+        </span>
       </div>
     </div>
   );
@@ -142,6 +163,7 @@ export function PhoneView({ code }: { code: string }) {
               <Avatar player={player} size={34} />
               <span>{player.name}</span>
               {player.isHost && <span className="host-tag">HOST</span>}
+              {player.isAI && <span className="ai-tag">AI</span>}
             </div>
           ))}
         </div>

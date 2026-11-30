@@ -1,5 +1,16 @@
 # FAQ — Guess Who TV Party
 
+**Q: Can I play alone against AI players?**
+A: Yes. In the TV lobby, tap **+ Add AI player** as many times as you like. Each AI picks an
+unclaimed character and plays automatically: it asks questions, answers truthfully about its own
+card, and makes accusations on its own turns. If it asks you a question, you answer on your phone.
+
+**Q: What is favourite food for?**
+A: At join you secretly pick one of ten foods. Food is another question axis — you can ask "Is pizza
+their favourite food?" instead of asking about a person. The server knows every card's food,
+crosses off the cards that disagree, and places the offered food emoji on that player's TV chip
+with ✓ or ✗ so everyone can see what has been tried.
+
 ## Getting the game onto the TV
 
 **Q: How do I open the game on my TV?**

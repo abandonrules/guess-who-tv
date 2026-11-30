@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 process.env.ROOM_TTL_SECONDS = '1';
 process.env.PHOTO_TTL_SECONDS = '1';
 
-const { writeRoom, readRoom, writePhoto, readPhoto, readCharacters } = await import('./_store.js');
+const { writeRoom, readRoom, writePhoto, readPhoto, readCharacters, writeCharacters } = await import('./_store.js');
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -23,6 +23,19 @@ test('an empty store seeds the 31-card stock library', async () => {
   const characters = await readCharacters();
   assert.equal(characters.length, 31);
   assert.ok(characters.every((card) => card.photoId.startsWith('stock:')));
+});
+
+test('a partial library with broken photos heals to the full stock deck', async () => {
+  await writeCharacters([{ id: 'broken', name: 'Broken', description: 'Missing photo', photoId: 'p1', active: true }]);
+  const characters = await readCharacters();
+  assert.equal(characters.length, 31);
+  assert.ok(!characters.some((card) => card.id === 'broken'));
+  assert.ok(characters.every((card) => card.photoId.startsWith('stock:')));
+});
+
+test('an intentionally emptied library stays empty', async () => {
+  await writeCharacters([]);
+  assert.deepEqual(await readCharacters(), []);
 });
 
 test('photo keys expire', async () => {

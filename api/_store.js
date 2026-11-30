@@ -106,7 +106,33 @@ export async function readCharacters() {
     await writeCharacters(STOCK_CHARACTERS);
     return [...STOCK_CHARACTERS];
   }
-  return raw ? JSON.parse(raw) : [];
+  let list = raw ? JSON.parse(raw) : [];
+
+  // Heal partial libraries (e.g. an old room with a couple of cards whose photos
+  // no longer exist) back to a full playable deck. An intentionally emptied
+  // library is left alone.
+  if (list.length > 0 && list.length < STOCK_CHARACTERS.length) {
+    const valid = [];
+    for (const card of list) {
+      const hasImage =
+        typeof card.photoId === 'string' &&
+        (card.photoId.startsWith('stock:') || Boolean(await readPhoto(card.photoId)));
+      if (hasImage) valid.push(card);
+    }
+    const have = new Set(valid.map((card) => card.id));
+    for (const card of STOCK_CHARACTERS) {
+      if (valid.length >= STOCK_CHARACTERS.length) break;
+      if (!have.has(card.id)) {
+        valid.push(card);
+        have.add(card.id);
+      }
+    }
+    if (valid.length !== list.length || valid.some((card, i) => card.id !== list[i].id)) {
+      list = valid;
+      await writeCharacters(list);
+    }
+  }
+  return list;
 }
 
 export async function writeCharacters(characters) {

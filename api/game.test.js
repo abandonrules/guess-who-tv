@@ -25,27 +25,25 @@ function call(body) {
 
 test('picking a library character makes it the player identity and claims the card', async () => {
   await writeCharacters([
-    { id: 'c1', name: 'Rick', description: 'A person with glasses', photoId: 'p1', active: true },
-    { id: 'c2', name: 'Owl', description: 'An animal with big eyes', photoId: 'p2', active: true },
+    { id: 'stock-01', name: 'Rick', description: 'A person with glasses', photoId: 'stock:01', active: true },
+    { id: 'stock-02', name: 'Owl', description: 'An animal with big eyes', photoId: 'stock:02', active: true },
   ]);
   const created = await call({ action: 'create' });
   const code = created.body.code;
 
-  const joined = await call({ action: 'join', code, name: 'Sam', characterId: 'c1' });
+  const joined = await call({ action: 'join', code, name: 'Sam', characterId: 'stock-01' });
   assert.equal(joined.status, 200);
   assert.equal(joined.body.state.players[0].name, 'Rick');
   assert.equal(joined.body.youName, 'Sam');
-  assert.equal(joined.body.state.players[0].characterId, 'c1');
+  assert.equal(joined.body.state.players[0].characterId, 'stock-01');
   assert.equal(joined.body.state.players[0].characterDescription, 'A person with glasses');
 
-  const duplicate = await call({ action: 'join', code, name: 'Alex', characterId: 'c1' });
+  const duplicate = await call({ action: 'join', code, name: 'Alex', characterId: 'stock-01' });
   assert.equal(duplicate.status, 400);
 
-  await call({ action: 'join', code, name: 'Alex', photoId: 'p3' });
+  await call({ action: 'join', code, name: 'Alex', photoId: 'stock:02' });
   const started = await call({ action: 'start', code });
-  assert.deepEqual(
-    started.body.state.characters.map((card) => card.id),
-    ['c2'],
-    'the claimed character is not a decoy in this game',
-  );
+  const decoys = started.body.state.characters.map((card) => card.id);
+  assert.ok(decoys.includes('stock-02'), 'unclaimed library cards remain as decoys');
+  assert.ok(!decoys.includes('stock-01'), 'the claimed character is not a decoy');
 });

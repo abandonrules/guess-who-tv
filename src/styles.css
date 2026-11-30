@@ -249,6 +249,13 @@ html[data-view="phone"] body { background: radial-gradient(700px 500px at 50% 0%
 .invite-status { color: var(--good); font-size: .78rem; margin: 6px 0 0; }
 .header-qr { background: #fff; padding: 5px; border-radius: 10px; line-height: 0; }
 
+.tv-card.ruled-out { opacity: .26; filter: grayscale(.85); }
+.tv-card.ruled-out .tv-card-portrait::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(45deg, transparent 43%, #ff2f7d 43%, #ff2f7d 57%, transparent 57%),
+    linear-gradient(-45deg, transparent 43%, #ff2f7d 43%, #ff2f7d 57%, transparent 57%);
+}
 .suspect-feed { background: var(--panel); border: 1px solid rgba(255,204,77,.35); border-radius: 16px; padding: 10px 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .suspect-feed-copy strong { display: block; font-size: 1.05rem; }
 .suspect-feed-copy small { color: var(--muted); font-size: .72rem; }

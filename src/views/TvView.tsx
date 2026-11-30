@@ -8,11 +8,12 @@ import { InviteLink } from '../components/InviteLink';
 import { boardRows, cardById } from '../board';
 import { photoUrl, type BoardCard, type RoomState } from '../types';
 
-function BoardCardView({ card, state }: { card: BoardCard; state: RoomState }) {
+function BoardCardView({ card, state, remaining }: { card: BoardCard; state: RoomState; remaining: string[] }) {
   const owner = state.reveals.find((reveal) => reveal.cardId === card.id);
+  const ruledOut = Boolean(state.publicBoard.targetId) && !remaining.includes(card.id) && !owner;
   const url = photoUrl(card.photoId);
   return (
-    <div className={`tv-card ${owner ? 'found' : ''} ${card.row === 0 ? 'row-top' : card.row === 1 ? 'row-middle' : 'row-bottom'}`} title={card.description}>
+    <div className={`tv-card ${owner ? 'found' : ''} ${ruledOut ? 'ruled-out' : ''} ${card.row === 0 ? 'row-top' : card.row === 1 ? 'row-middle' : 'row-bottom'}`} title={card.description}>
       <div className="tv-card-portrait">
         {url ? <img src={url} alt="" /> : <div className="tv-card-blank">{card.name.slice(0, 1).toUpperCase()}</div>}
         {owner && <span className="card-badge found" title={`Found by ${owner.name}`}>FOUND!</span>}
@@ -183,7 +184,7 @@ export function TvView({ roomCode }: { roomCode: string }) {
                   {rows.map(({ size, row }, index) => (
                     <div className="card-row" style={{ '--columns': size } as CSSProperties} key={index}>
                       {row.map((card) => (
-                        <BoardCardView key={card.id} card={card} state={state} />
+                        <BoardCardView key={card.id} card={card} state={state} remaining={state.publicBoard.remaining} />
                       ))}
                     </div>
                   ))}

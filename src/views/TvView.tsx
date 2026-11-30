@@ -132,8 +132,10 @@ export function TvView({ roomCode }: { roomCode: string }) {
                     <span className="score-name">{player.name}</span>
                     {player.isAI && <span className="ai-tag">AI</span>}
                     {(state.foodBadges[player.id] ?? []).map((badge) => (
-                      <span key={badge.food} className={`food-badge ${badge.yes ? 'yes' : 'no'}`} title={`${foodById(badge.food)?.label}: ${badge.yes ? 'yes' : 'no'}`}>
-                        {foodById(badge.food)?.emoji}{badge.yes ? '✓' : '✗'}
+                      <span key={badge.food} className={`food-badge ${badge.yes ? 'yes' : 'no'}`}>
+                        <span className="food-emoji">{foodById(badge.food)?.emoji}</span>
+                        <span className="food-label">{foodById(badge.food)?.label}</span>
+                        <span className="food-mark">{badge.yes ? '✓' : '✗'}</span>
                       </span>
                     ))}
                     <span className="score-count">{player.score} pts{player.found ? ' · found' : ''}</span>

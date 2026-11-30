@@ -11,7 +11,8 @@
     "build": "tsc --noEmit && vite build",
     "start": "NODE_ENV=production node server/dev.js",
     "test": "node --test api/*.test.js",
-    "stock": "node scripts/generate-stock.mjs"
+    "stock": "node scripts/import-stardew.mjs",
+    "stock:original": "node scripts/generate-stock.mjs"
   },
   "dependencies": {
     "@upstash/redis": "^1.41.1",

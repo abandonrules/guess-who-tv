@@ -1,16 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400">
-<rect width="300" height="400" fill="#0f4d4d"/>
-<rect x="8" y="8" width="284" height="384" rx="10" fill="#1a6664" stroke="#0b3737" stroke-width="4"/>
-<circle cx="150" cy="190" r="128" fill="#237a77" opacity=".45"/>
-<path d="M26 400 Q42 302 150 292 Q258 302 274 400 Z" fill="#c27a2b" stroke="#102c2c" stroke-width="4"/>
-<rect x="128" y="250" width="44" height="52" rx="14" fill="#d9a077" stroke="#102c2c" stroke-width="3"/>
-<ellipse cx="150" cy="176" rx="82" ry="95" fill="#d9a077" stroke="#102c2c" stroke-width="4"/>
-<circle cx="68" cy="180" r="15" fill="#d9a077" stroke="#102c2c" stroke-width="3"/>
-<circle cx="232" cy="180" r="15" fill="#d9a077" stroke="#102c2c" stroke-width="3"/>
-
-<g fill="#fff" stroke="#102c2c" stroke-width="3"><ellipse cx="120" cy="180" rx="11" ry="13"/><ellipse cx="182" cy="180" rx="11" ry="13"/></g>
-<g fill="#102c2c"><circle cx="122" cy="183" r="5"/><circle cx="184" cy="183" r="5"/></g>
-<path d="M104 156 Q120 148 136 156 M166 156 Q182 148 198 156" stroke="#102c2c" stroke-width="4" fill="none" stroke-linecap="round"/>
-<path d="M150 190 q-9 22 6 26" fill="none" stroke="#102c2c" stroke-width="4" stroke-linecap="round"/>
-<path d="M120 232 Q150 258 180 232" fill="none" stroke="#102c2c" stroke-width="5" stroke-linecap="round"/>
-<path d="M78 214 Q86 292 150 302 Q214 292 222 214 Q206 262 150 268 Q94 262 78 214 Z" fill="#d8c3a5" stroke="#102c2c" stroke-width="3"/><g><rect x="96" y="22" width="108" height="82" rx="6" fill="#1d2b38" stroke="#102c2c" stroke-width="4"/><rect x="70" y="98" width="160" height="18" rx="8" fill="#1d2b38" stroke="#102c2c" stroke-width="4"/><rect x="96" y="76" width="108" height="13" fill="#c0392b"/></g><g fill="none" stroke="#102c2c" stroke-width="5"><circle cx="120" cy="182" r="26"/><circle cx="182" cy="182" r="26"/><path d="M146 182 h8 M94 178 l-24 -8 M206 178 l24 -8"/></g></svg>
+<rect width="300" height="400" fill="#125858"/>
+<image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5AAAABGdBTUEAALGPC/xhBQAAADNQTFRFAAAA8uHGdMDy6ndGqn6zPqfy4Gczhl+Or0ssHWbybFNRjDUqUi+8YxkdOgljSQckKAAgce4JcAAAAAF0Uk5TAEDm2GYAAAQ4SURBVHja7ZoLc9owEISB8DD4Qf//r+1sN9s9yYI0xdSSpzfDECNL+6E7nU4Ou9237ccT2/0LWw1AIvf7/T6OeMH0zr/firEqgIRT+SieY2wJQBNPcdoj8bdArAygyY8W5R+DAKJ9AE9+ivFcekGECgBS6Udp6BFM6wCSLqWh/PUWJ1QCoEAsh2PqnoWdUAWAxP0eU3O8Q39tD2Au/szojO0AfFc+QjAkWwfIpcexf2gQy4O0fYBH4l13Pn/M7HzuOoMwGFsHsAu+Eo8YfS+E9gFK0/9c3giLxsDqANEBH39gXeeEtAWA7zmAAJj8/wAvH1GrAYhbzldpyClZ6XgrAH4ExRRrEMjlreixsAtWARBCXmzws+63afNJU/cij+yqAShZBCjZ9gAQaHpAMwfIWxWErQMw+OZFN0SwEGGxEI2pexEXrAygxcThxvFy4aC3Gz5zIkIrPoNdLoARAByzFYDb7Xjc7xlqxyNa4ubb9/gMbfv98Xi7CQDOaRug67CUtAxlvE633zQdKT2fz+0DYGJj2rFICnDODIX5OG4BIC/EmHjyA4pk4zWX6lYAYiFKhLQ0tQtyt7QOwOUXA06JJwXQ1gRhJ2i82gYgQg6AYfPjCZFSF+CuF+UrAUAiinIQSwEUlhEB4feyAyoAAEIKoBIsLUh4HQEw/QvIVwCw28WjqBJxLMNZiOepaJHprwQACJrg8jHMBboAXkzBVQJg8FweBUpehhBgUQdUAMCN2cfQOO02uIkACzugCgA6IS/P4z/uvSG/wQEVAKg4mQdgWpS+yQFVAPB44n9SOgw56ZZ/iwMqAMidEEMxbsULlGHVAvgBXGkjcgBuE2Capik+otQyjIvQhSju3hbANBGAqddpKD+e6yg3fdpWADDUMBBACHMALD+iAWAY0GMhhJUBMNj1SgCmn1iIuwSnPB3BPuzVOoCHUvi5FPHPW+NBDTh02iIIFQBcr6fT9coQLG9EsTDRsRQI6tkyACbydOIwfkhd2ozyRzhAAMDp9JITKgDgIM8Acnkd4WPfNgG4nWgQL8O5A8o/X4gAf5WUVwVA4HAzMQCckBfmfmyRy/c9EpEAuDUNQwsAwy/z1GmQPBUpHfHQnm7MaEPPCKAlCasVwFN+OBwOlFQiEgIXY/qzpvTxLMPP8kxE3Jgwrr5YAWNFAG+eFBdADEMiqNCixWMJZWkaK4agAASh0WsAYAc2ECCXiwg2tKlAhzxFZKm8kaLOZ7myOoAb3JGpJ09HbuNEC4Hy8zujvBaivoi/6PoAfFNo6CZ2MoIn2GEoN7A1DUG28SWECICvTLUaAJw08yUXEeIys2uUZtyS36evko7u9/UBvGw4TZpADS4XxAn1lbYab7ll44hU8kYNqwGAG7AnKjrAEGlAeXp9eE3FShAemyB4Xx/AjelNpSHS4S0d75331VUKoE9XB/gJ+fd3wK2/D2MAAAAASUVORK5CYII=" x="15" y="55" width="270" height="270" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"/>
+</svg>

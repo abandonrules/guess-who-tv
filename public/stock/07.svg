@@ -1,16 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400">
-<rect width="300" height="400" fill="#0f4d4d"/>
-<rect x="8" y="8" width="284" height="384" rx="10" fill="#1a6664" stroke="#0b3737" stroke-width="4"/>
-<circle cx="150" cy="190" r="128" fill="#237a77" opacity=".45"/>
-<path d="M26 400 Q42 302 150 292 Q258 302 274 400 Z" fill="#3b7a57" stroke="#102c2c" stroke-width="4"/>
-<rect x="128" y="250" width="44" height="52" rx="14" fill="#8d5636" stroke="#102c2c" stroke-width="3"/>
-<ellipse cx="150" cy="176" rx="82" ry="95" fill="#8d5636" stroke="#102c2c" stroke-width="4"/>
-<circle cx="68" cy="180" r="15" fill="#8d5636" stroke="#102c2c" stroke-width="3"/>
-<circle cx="232" cy="180" r="15" fill="#8d5636" stroke="#102c2c" stroke-width="3"/>
-<path d="M66 166 Q68 66 150 64 Q232 66 234 166 Q196 116 150 116 Q104 116 66 166 Z" fill="#2a1c16" stroke="#102c2c" stroke-width="3"/>
-<g fill="#fff" stroke="#102c2c" stroke-width="3"><ellipse cx="120" cy="180" rx="11" ry="13"/><ellipse cx="182" cy="180" rx="11" ry="13"/></g>
-<g fill="#102c2c"><circle cx="122" cy="183" r="5"/><circle cx="184" cy="183" r="5"/></g>
-<path d="M104 156 Q120 148 136 156 M166 156 Q182 148 198 156" stroke="#102c2c" stroke-width="4" fill="none" stroke-linecap="round"/>
-<path d="M150 190 q-9 22 6 26" fill="none" stroke="#102c2c" stroke-width="4" stroke-linecap="round"/>
-<path d="M120 232 Q150 258 180 232" fill="none" stroke="#102c2c" stroke-width="5" stroke-linecap="round"/>
-<g><path d="M64 126 Q150 52 236 126 L232 146 Q150 84 68 146 Z" fill="#b02a3a" stroke="#102c2c" stroke-width="4"/><path d="M96 158 L146 150 L146 196 L98 190 Z" fill="#16202a" stroke="#102c2c" stroke-width="3"/><path d="M88 154 L214 168" stroke="#102c2c" stroke-width="4"/></g></svg>
+<rect width="300" height="400" fill="#125858"/>
+<image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5AAAABGdBTUEAALGPC/xhBQAAADNQTFRFAAAA8PDw8Ne78KmmWb7w8Gla3WCKN3vw8DA8fSyD5gAx0QAXAD7wngA3ACu5cwAvMAB3oF3CMgAAAAF0Uk5TAEDm2GYAAATgSURBVHja7ZrZmqIwEIVlEUU6hPd/2vmOZ45VAbSV1gkwXRe2LEn9ptZAHw6/8iu/slCGof8rwzAM/xfAcJW+//o6XeXrixD/DCQzAFWbnE51XdfEEMieAeR6UwRCQIBxOJiDvhUpM8CceiJIuRxSLkrDfPT3ZwDwatPFp3reYeH5dhdcCUA/Ernb+PgDQZgNQNP71JuqHaPtByBVZMnYipEpT/++yQyZAYbBEoySTJqGhMBvPPfGYMwMAPXe6eRgaSKWYeYQBLFdAE0uBxSONWV1TXfjGb/4vlgtRMgMYOoxAb8bRN+rIBlUagRDQMlagLACAE03Tb8QTW1XUyMQmD9hEcIqADSVpG2bq7Qt1fEqjqTKFt477aICnR3AUqwpr/5K05hxCEUI73oCWpyGsgNYySUA1JdlWVK9RFBCoOHgdlDNVL1dAASPANqW6u+JITBFFQXGcY6FCCsAKAoDkAEeI0wBigLG2DKAyu3zAJakAVPXRbFVgL7H8mE4ASzQkHpS5XaNRoB6BSKMsQghO8AwYBoD8EWlbVMArx4C9T8OxBUAsOkiAFS0N0ldkklIQgBzw8XpODuAtZem3jcm8y7Iu/QQB2PVpm8NwDaiajpSR0sBUgfVNoVJbKEbZgZIH0kRgM6Fz7I8nXwgtq2dF4K2ZUxLdf1yR5wVAMNtAwoAhF3TIC1h8qYpCphAoYhjnT+daCwZQen4peY0M4BKKjebbEjYepYlFMEcRYEjAVSVnVdZpgEXuWF2AL8xVUtmqZdNuL77dOzPqz3XJvVlhOwA3FrRBAzDuYbsXpMmAI63Av0CQmYA3O7LyPfbkjkAH8Z6kfXkS5wVALAV13DIFOA+UtqeLyrF2QH8Yzc+bBo34lBzD8A/stGr3a0B0AxqSOmGc1ux+Q0bi5F+xKJ2JDMAgsa2pQIYq/LJdy4I+TM408tb9MwA9urNv7aS080vOwxiQchR/oXfSy+yswNMgxKfcsOqCiHGy+V4k8slxhD0EK9tzZXf9uoyMwD/2nasqmLkBhyCMIvRGlQBvPG9cWYAEwtFmOFyEy2/N8A+AQ6HrrMQrCq6oD/TdR/+Z67sAN4Vp+X5w8u/AoAQkIJinEOAeqSjEPYLEML5fD53HQCmDyqbJsauwx0fQ8gMEAKm7zosMh9c++SDM7iie/YIEKMMQAD/cJbHuEYjxLhXgOORSpo7gmvH4x4B4lUAgCADAF/WmvAYgUoAyF4AMBVTMJe361CSU1EyhgvSTEra2wbgQmLJmX4YiECY25ShGeF1queoHxkjI4BXfbl0nSbjEgshBZB6BqpGsmV9GSMzAFRTrT7x14wghLF6nKcBDNsEo7cBoAWU4nQKKkoR6H46a+PtB+j4KYTMAGwpmHD94LERqCwENSE8o3FyP5tB7dy3rcoKABRMckRvCipkusWCSnCkQmULbgCCfKJhzQwgA3gjpG4kBF9w5Jw2YhyE+lkAf4iwAgDdKBfzbih3klp+s2SbOi0dUbPYvNsCUEFKFzXcBIbA4zqV33H6IpoHwL3rBUiXim6WKvfhSNeaFu5x+pWLCuCBG64AwNRbWUkn9AscwvFIJxxfS5EN4Bs3zAzgkxA3Fz4VjZ2LAYa74ITjspVCWzv70AgrAPDqfWs1NoIvMVaM5lKwUpcBPDBCDoA/n9JL2EvJ6ygAAAAASUVORK5CYII=" x="15" y="55" width="270" height="270" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"/>
+</svg>

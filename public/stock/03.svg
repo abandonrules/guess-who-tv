@@ -1,12 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400">
-<rect width="300" height="400" fill="#0f4d4d"/>
-<rect x="8" y="8" width="284" height="384" rx="10" fill="#1a6664" stroke="#0b3737" stroke-width="4"/>
-<circle cx="150" cy="190" r="128" fill="#237a77" opacity=".45"/><path d="M26 400 Q42 306 150 296 Q258 306 274 400 Z" fill="#9b6b43" stroke="#102c2c" stroke-width="4"/>
-<polygon points="78,110 92,58 124,100" fill="#8a5c38" stroke="#102c2c" stroke-width="4"/>
-<polygon points="222,110 208,58 176,100" fill="#8a5c38" stroke="#102c2c" stroke-width="4"/>
-<ellipse cx="150" cy="190" rx="92" ry="104" fill="#b98352" stroke="#102c2c" stroke-width="4"/>
-<circle cx="116" cy="180" r="34" fill="#f6ead6" stroke="#102c2c" stroke-width="4"/>
-<circle cx="186" cy="180" r="34" fill="#f6ead6" stroke="#102c2c" stroke-width="4"/>
-<circle cx="116" cy="182" r="13" fill="#102c2c"/><circle cx="186" cy="182" r="13" fill="#102c2c"/>
-<polygon points="150,202 134,226 166,226" fill="#e9a23b" stroke="#102c2c" stroke-width="3"/>
-<path d="M110 264 q40 26 80 0" fill="none" stroke="#102c2c" stroke-width="4"/></svg>
+<rect width="300" height="400" fill="#125858"/>
+<image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5AAAAQlBMVEUAAAARk/8UNYkWX+waGkxWNix2WxzOP0zs+/70h2X/kY3/s3n/3qn/7rrB/38UPTlcMGgoW1dGmVEzITiZS3Rd2Wx/PtsNAAAAAXRSTlMAQObYZgAABFZJREFUeF7slttqAzEQQ/sFtvfS///VWpwVMknz0jcPFSQZD4t1QON1vv6if12LjkeqqwPEvHdMz0ffU+cJBDh1AZJ9nwIkEAiYmgBJH2NEhVaEagCxj9H5q4JQD8AyRiDWYTRCLQAfvffR+4TQmnpVAHjt5OKJcRQMEFpjECsA2JgAXhGo6CADCqEKAJsKIRaxdQ1S+m1qfwDsLYUAAEeNKghrnRD2B7AFIdjik2lWVQCOQ9skhFjElDWmkgawd8awBoAQJAPw4cLBlBW5o94V3v4Ax0GSvloEIAmAbkwBcL8OQLbkQmIFAFmvpuuR1R1SAwADtuwd64yhsqYWwHpR1wC4LlvJHuWlgwE9SVUQABP47gDZfEzZbjW6b4xTtaYVAe4OkEM1xj01Bhb5Cw6YsFJpTBlZQtgVAKsE4DGk75TT81NcYFqBuDOA87fuR0EgeXp8S7odFEEQdgTAXptoK2zGIxvx6+H0MysA2hHgh1szWm0YhqEo9gKK5rkldvz/vzormnLD7O1dPtAADck9IOQK0d8rSe0CQMQ3RPXBJdCRWJVAgBeBcTVn1QxBXrrvITCn9HWREjO+xw+WXEXCu8BxmADRcex7KTG2tu8SDfD9cRBp/6wiUIoJSNWVryl2l1liTUBYRQDBiJyL6NFj9fcuYKu5mQDzHwIA4U4FsKSDAIL+E3h31hHQj8UhiGgmwKzx2gP+BdBQRKPArBExHXgXgELsyOA1dsFM4Tz1CcR7F4jxoyMKGgYBYdaE8kQIMa4jEIIKjG037wFVXkeg3qAI47GMAoA1BGrFWP5sRWa6YUYL6iCv1OpdAAMJJKCQ0udFSs94FcbC1rcA4t+KKQwgHutaAQreBBD/FNAyzA8kIosf/+LlVQBLSlNAJ9gcgNEEBTBK0YWlb4HWoKAatooiYk4XzES2pHrfqMKr41vg9bIyID6EHj9wniFsW63rCbQGha0jMUQ8QHTd6zwFWvMu0JooWHzsSFtxJ3UwnHJHVvcyjG0b2hBHkUcBHMUWL+RsAwgEbEDJOUYoWLxnAWX7QV/eWs4SCUwjZy2B9IJgw4le/Ql8V2NGKwjFMAwFFgW57v9/V2sInUvV+1gDyHC0PbRxbIKCWg/wuQHMeS81JzAGARSz6p8AsuGSAHgMzenP0zDnCjDeJJz/AGAapnKAWIXh9vYfhxDHEIDnAfoDAO+hlJJydbsFgiBiFYcxI4moSEWngP4ADHATMS1tSPPNl2hGs6CJeN0B1OgaIFt8N60j+lyedu4OIPNVCCqxP85yAHX5zNgfYA1JKTwR1j/v8ydIxEqJ0hnA21ePIcTLOR9m+d04JaAvgFqlgt8RJJnrE/Zux64AOkrWW0CoQiCaVl7eM6StGdcTYCdVekfQpU2fdXmhZUapM4CHUr6XMptR1sfeAM4JuIFSaUff84FVg+kHkIEOUIsAl8v1+vv43ofUESC4/ClyAuCp35j71aQNwAMKnqWI3tWGbQAAAABJRU5ErkJggg==" x="15" y="55" width="270" height="270" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"/>
+</svg>

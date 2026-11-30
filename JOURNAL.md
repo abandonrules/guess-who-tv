@@ -138,6 +138,16 @@ hook. Fixed by answering immediately in `_ai.js` after an AI asks another AI, us
 card traits/food. Regression test starts a room where the first three players are AI and asserts no
 AI-target question is left awaiting and that AI boards were updated.
 
+### 12. Stardew portrait deck
+
+The user chose to import the actual portraits from `SiamShafiq/Guess-Who-Stardew`. Copied 31
+villager portraits into `assets/stardew-portraits/` and added `scripts/import-stardew.mjs`, which
+wraps each 128px portrait in a 3:4 SVG with pixelated scaling and rewrites `api/_stock.js`.
+`npm run stock` now runs that importer; `npm run stock:original` keeps the earlier local generator.
+Rendered a contact sheet with `rsvg-convert` + `montage` to confirm all 31 faces display correctly.
+Art is ConcernedApe's IP — documented as private-use only. The separate `r33yl/guess-who-generator`
+repo (Apache-2.0) was shared as a possible richer admin editor; not yet ported.
+
 ## Dated log
 
 - 2026-11-28 — initial app: polling REST, Redis/memory adapter, derangement, TV + phone flow.
@@ -151,6 +161,7 @@ AI-target question is left awaiting and that AI boards were updated.
 - 2026-11-29 — Python headless playtest; fixed public secret leak and two turn/deadlock bugs.
 - 2026-11-29 — swipe-deck UX, known question answers, live TV suspect list, per-question API test.
 - 2026-11-29 — AI opponents and food questions; all API tests green again.
+- 2026-11-30 — three-round private picker; Stardew portrait deck imported.
 
 ## Status
 

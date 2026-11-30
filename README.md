@@ -46,14 +46,15 @@ on every device. Games never deal more than 31 cards.
 
 ## Starter deck
 
-A fresh database is automatically seeded with **31 original cartoon cards** (`public/stock/*.svg`)
-so the three TV rows are full from the first game:
-
-- 3 animals, 3 presidents, 15 stereotypical characters, and 10 random people/household objects.
+A fresh database is automatically seeded with **31 Stardew Valley villager portraits**
+(`public/stock/*.svg`) so the three TV rows are full from the first game. The portraits come from
+`SiamShafiq/Guess-Who-Stardew`; the artwork belongs to ConcernedApe. This deck is for private play —
+do not publish or sell it without permission.
 
 They are ordinary library characters: admins can edit, disable or delete them, and a player who
-picks one uses it as their identity. The artwork is generated locally with `npm run stock` — no
-image API or credits needed. Stock images are served as static files via `stock:NN` photo ids.
+picks one uses it as their identity. Regenerate with `npm run stock` from the committed source
+portraits in `assets/stardew-portraits/`; `npm run stock:original` restores the earlier locally
+generated original cartoon deck. Stock images are served as static files via `stock:NN` photo ids.
 
 ## AI opponents and favourite foods
 

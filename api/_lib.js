@@ -338,6 +338,15 @@ export function migrateRoom(room) {
   room.review ??= null;
   room.cardFoods ??= {};
   room.foodBadges ??= {};
+  // Older rooms have no food map. Rebuild it so food questions still know every answer.
+  room.board.forEach((card, index) => {
+    if (!room.cardFoods[card.id]) room.cardFoods[card.id] = FOODS[index % FOODS.length].id;
+  });
+  for (const player of room.players) {
+    if (player.favoriteFood && room.cardFoods[player.characterId]) {
+      room.cardFoods[player.characterId] = player.favoriteFood;
+    }
+  }
   room.players ??= [];
   for (const player of room.players) {
     player.boards ??= {};

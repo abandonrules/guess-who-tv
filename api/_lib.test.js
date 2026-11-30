@@ -169,6 +169,14 @@ test('a redeal keeps scores but clears boards, found marks and reassigns identit
   assert.notDeepEqual(players.map((player) => player.characterId), before);
 });
 
+test('migration rebuilds the hidden food map so food questions still work', () => {
+  const { room } = setup(3);
+  delete room.cardFoods;
+  migrateRoom(room);
+  assert.equal(Object.keys(room.cardFoods).length, room.board.length);
+  assert.ok(room.board.every((card) => typeof room.cardFoods[card.id] === 'string'));
+});
+
 test('rooms from older deployments gain the fields the current UI needs', () => {
   const room = createRoom('OLD');
   room.players.push({ id: 'p1', name: 'Sam' });

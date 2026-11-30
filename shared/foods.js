@@ -11,7 +11,7 @@ export const FOODS = [
   { id: 'apple', label: 'an apple', emoji: '🍎' },
   { id: 'grapes', label: 'grapes', emoji: '🍇' },
   { id: 'cheese', label: 'cheese', emoji: '🧀' },
-  { id: 'soup', label: 'soup', emoji: '🍲' },
+  { id: 'shrimp', label: 'shrimp', emoji: '🍤' },
   { id: 'popcorn', label: 'popcorn', emoji: '🍿' },
   { id: 'chocolate', label: 'chocolate', emoji: '🍫' },
 ];

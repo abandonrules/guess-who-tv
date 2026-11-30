@@ -83,6 +83,31 @@ test('a fill-in-the-blank question to an AI is answered from its card', async ()
   assert.deepEqual([...(view.private.boards[ai.id] ?? [])].sort(), expected.sort());
 });
 
+test('AI does not repeat questions it has already asked', async () => {
+  await writeCharacters(STOCK_CHARACTERS);
+  const code = (await call({ action: 'create' })).code;
+  await call({ action: 'add-ai', code, count: 2 });
+  const sam = await call({ action: 'join', code, name: 'Sam', characterId: await freeCard(code) });
+  await call({ action: 'start', code });
+  const asked = [];
+  let seen = 0;
+  for (let i = 0; i < 20; i += 1) {
+    const view = await poll(code);
+    if (view.state.phase !== 'playing') break;
+    const active = view.state.players[view.state.activeIndex];
+    if (!active.isAI) break;
+    if (view.state.turn.awaitingAnswer && view.state.turn.targetId === sam.playerId) {
+      await call({ action: 'answer', code, token: sam.token, answer: 'no' });
+    }
+    const result = await call({ action: 'ai-step', code });
+    const log = result.state.aiLog;
+    for (const entry of log.slice(seen).filter((item) => item.action === 'asked')) asked.push(entry.detail);
+    seen = log.length;
+  }
+  assert.ok(asked.length >= 2, 'AI asked more than one question');
+  assert.equal(new Set(asked).size, asked.length, 'no repeated question');
+});
+
 test('AI learns from questions other players asked publicly', async () => {
   await writeCharacters(STOCK_CHARACTERS);
   const code = (await call({ action: 'create' })).code;

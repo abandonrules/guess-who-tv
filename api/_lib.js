@@ -69,6 +69,7 @@ export function createRoom(code = newCode(), backgroundPhotoId = null) {
     cardColors: {},
     cardHobbies: {},
     foodBadges: {},
+    colorReveals: {},
     backgroundPhotoId,
     createdAt: Date.now(),
   };
@@ -184,6 +185,7 @@ export function startRound(room, { isReset = false, redeal = false, characters =
     if (player.hobby && room.cardHobbies[player.characterId]) room.cardHobbies[player.characterId] = player.hobby;
   }
   room.foodBadges = {};
+  room.colorReveals = {};
   room.phase = 'playing';
   room.winnerId = null;
   room.activeIndex = 0;
@@ -289,6 +291,9 @@ export function answerQuestion(room, player, answer) {
       const existing = badges.find((badge) => badge.food === question.food);
       if (existing) existing.yes = answer === 'yes';
       else badges.push({ food: question.food, yes: answer === 'yes' });
+    }
+    if (question.trait === 'color' && answer === 'yes') {
+      room.colorReveals[review.targetId] = question.value;
     }
   }
   room.questionLog.push({
@@ -399,6 +404,7 @@ export function migrateRoom(room) {
   room.cardColors ??= {};
   room.cardHobbies ??= {};
   room.foodBadges ??= {};
+  room.colorReveals ??= {};
   // Older rooms have no attribute maps. Rebuild them so questions still know every answer.
   for (const player of room.players) {
     if (!room.playerFoods[player.id]?.length) {
@@ -459,6 +465,15 @@ export function publicState(room) {
     guessLog: room.guessLog.map((entry) => ({ ...entry })),
     playerFoods: Object.fromEntries(
       Object.entries(room.playerFoods).map(([id, foods]) => [id, [...foods]]),
+    ),
+    colorReveals: { ...room.colorReveals },
+    cardColorReveals: Object.fromEntries(
+      room.players
+        .filter((player) => room.colorReveals[player.id])
+        .map((player) => [player.characterId, room.colorReveals[player.id]]),
+    ),
+    cardFoodTokens: Object.fromEntries(
+      room.players.map((player) => [player.characterId, [...(room.playerFoods[player.id] ?? [])]]),
     ),
     foodBadges: Object.fromEntries(
       Object.entries(room.foodBadges ?? {}).map(([id, badges]) => [id, badges.map((badge) => ({ ...badge }))]),

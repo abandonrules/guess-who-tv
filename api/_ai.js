@@ -26,6 +26,12 @@ export function knownEliminations(room, asker, targetId) {
 
 function chooseQuestion(room, asker, targetId) {
   const removed = knownEliminations(room, asker, targetId);
+  const alreadyAsked = new Set(
+    room.questionLog
+      .filter((entry) => entry.targetId === targetId)
+      .map((entry) => entry.questionId)
+      .filter(Boolean),
+  );
   const candidates = room.board
     .filter((card) => !removed.has(card.id))
     .map((card) => ({
@@ -37,6 +43,7 @@ function chooseQuestion(room, asker, targetId) {
   let best = null;
   let bestBalance = 0;
   for (const question of QUESTIONS) {
+    if (alreadyAsked.has(question.id)) continue;
     const yes = candidates.filter((card) => matchesQuestion(card, question)).length;
     const balance = Math.min(yes, candidates.length - yes);
     if (balance > bestBalance) {

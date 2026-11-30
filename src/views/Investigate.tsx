@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { QUESTIONS, matchesQuestion } from '../../shared/questions.js';
-import { FOODS, foodById } from '../../shared/foods.js';
+import { foodById } from '../../shared/foods.js';
 import { Avatar } from '../components/Avatar';
 import { photoUrl, type BoardCard, type GameResponse, type PlayerState, type PrivateState, type RoomState } from '../types';
 
@@ -28,9 +28,7 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
   const [mode, setMode] = useState<'board' | 'ask' | 'history'>('board');
   const [questionKind, setQuestionKind] = useState<'person' | 'food' | 'color' | 'hobby'>('person');
   const [confirm, setConfirm] = useState<BoardCard | null>(null);
-  const [blankKind, setBlankKind] = useState<'food' | 'row'>('food');
-  const [blankFood, setBlankFood] = useState(FOODS[0].id);
-  const [blankRow, setBlankRow] = useState('top');
+  const [selectedQuestion, setSelectedQuestion] = useState('');
 
   const sessionKey = `${state.round}:${targetId}:${review?.question ?? ''}:${review?.answer ?? ''}`;
   useEffect(() => {
@@ -41,9 +39,6 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
   const eliminated = target ? mine.boards[target.id] ?? [] : [];
   const remaining = state.board.filter((card) => !eliminated.includes(card.id));
   const foodOptions = target ? state.playerFoods[target.id] ?? [] : [];
-  useEffect(() => {
-    if (foodOptions.length && !foodOptions.includes(blankFood)) setBlankFood(foodOptions[0]);
-  }, [foodOptions, blankFood]);
   const usefulQuestions = QUESTIONS.filter((question) => {
     if (question.trait === 'food') {
       return foodOptions.includes(String(question.value)); // only foods still on their board
@@ -86,7 +81,15 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
               <button key={player.id} className="friend-tile" onClick={() => void post('select-target', { targetId: player.id })}>
                 <Avatar player={player} size={54} />
                 <strong>{player.name}</strong>
-                <small>{player.isAI ? 'AI · ' : ''}{state.board.length - (mine.boards[player.id]?.length ?? 0)} suspects</small>
+                {player.isAI && <small>AI</small>}
+                <span className="friend-foods">{(state.playerFoods[player.id] ?? []).map((food) => <span key={food}>{foodById(food)?.emoji}</span>)}</span>
+                {state.colorReveals[player.id] && <span className="friend-color" style={{ background: state.colorReveals[player.id] }} title={`Favourite colour: ${state.colorReveals[player.id]}`} />}
+                {player.found && (
+                  <small className="friend-found">
+                    FOUND · {state.players.find((p) => p.id === state.reveals.find((r) => r.playerId === player.id)?.foundBy)?.name ?? '?'}
+                  </small>
+                )}
+                <small>{player.score} pts</small>
               </button>
             ))}
         </div>
@@ -135,27 +138,20 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
             ))
           )}
           <div className="fill-blank">
-            <p className="field-label">Fill in the blank</p>
-            <select className="text-input" value={blankKind} onChange={(event) => setBlankKind(event.target.value as 'food' | 'row')}>
-              <option value="food">Is their favourite food ___?</option>
-              <option value="row">Are they in the ___ row?</option>
+            <p className="field-label">Fill in the blank — ask any player</p>
+            <select className="text-input" value={selectedQuestion} onChange={(event) => setSelectedQuestion(event.target.value)}>
+              <option value="">Choose a question…</option>
+              {usefulQuestions.map((question) => (
+                <option key={question.id} value={question.id}>{question.label}</option>
+              ))}
             </select>
-            {blankKind === 'food' ? (
-              <select className="text-input" value={blankFood} onChange={(event) => setBlankFood(event.target.value)}>
-                {(foodOptions.length ? foodOptions : FOODS.map((food) => food.id)).map((id) => (
-                  <option key={id} value={id}>{foodById(id)?.emoji} {foodById(id)?.label ?? id}</option>
-                ))}
-              </select>
-            ) : (
-              <select className="text-input" value={blankRow} onChange={(event) => setBlankRow(event.target.value)}>
-                <option value="top">top</option>
-                <option value="middle">middle</option>
-                <option value="bottom">bottom</option>
-              </select>
-            )}
             <button
               className="btn btn-secondary"
-              onClick={() => void post('ask', { questionId: blankKind === 'food' ? `food-${blankFood}` : `row-${blankRow}` })}
+              disabled={!selectedQuestion}
+              onClick={() => {
+                void post('ask', { questionId: selectedQuestion });
+                setSelectedQuestion('');
+              }}
             >
               Ask
             </button>

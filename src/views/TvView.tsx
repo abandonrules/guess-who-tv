@@ -12,10 +12,14 @@ function BoardCardView({ card, state, remaining }: { card: BoardCard; state: Roo
   const owner = state.reveals.find((reveal) => reveal.cardId === card.id);
   const ruledOut = Boolean(state.publicBoard.targetId) && !remaining.includes(card.id) && !owner;
   const url = photoUrl(card.photoId);
+  const revealedColor = state.cardColorReveals[card.id];
+  const foods = state.cardFoodTokens[card.id] ?? [];
   return (
     <div className={`tv-card ${owner ? 'found' : ''} ${ruledOut ? 'ruled-out' : ''} ${card.row === 0 ? 'row-top' : card.row === 1 ? 'row-middle' : 'row-bottom'}`} title={card.description}>
       <div className="tv-card-portrait">
         {url ? <img src={url} alt="" /> : <div className="tv-card-blank">{card.name.slice(0, 1).toUpperCase()}</div>}
+        {revealedColor && <span className="color-frame" style={{ borderColor: revealedColor }} title={`Favourite colour: ${revealedColor}`} />}
+        {foods.length > 0 && <span className="card-foods">{foods.map((food) => <span key={food}>{foodById(food)?.emoji}</span>)}</span>}
         {owner && <span className="card-badge found" title={`Found by ${owner.name}`}>FOUND!{owner.foundBy ? ` · ${state.players.find((p) => p.id === owner.foundBy)?.name ?? ''}` : ''}</span>}
       </div>
       <div className="tv-card-caption">

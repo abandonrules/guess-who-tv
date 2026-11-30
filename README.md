@@ -60,6 +60,7 @@ generated original cartoon deck. Stock images are served as static files via `st
 
 - On the TV lobby, **+ Add AI player** creates an AI opponent. Each AI claims an unclaimed library
   card and a unique favourite food. One human can play against as many AI players as the host adds.
+  AI skips questions already answered publicly, so it does not repeat itself.
 - AI players take turns automatically: they select a target, ask a catalogue question (including
   food questions), answer questions about their own card truthfully, and accuse when narrowed to
   one suspect. They stop and wait whenever a human owes an answer.

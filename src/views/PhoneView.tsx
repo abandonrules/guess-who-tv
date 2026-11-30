@@ -251,7 +251,7 @@ export function PhoneView({ code }: { code: string }) {
         <section className="waiting-panel">
           <p className="eyebrow">Question for you</p>
           <h1>{state.turn.question}</h1>
-          <p className="hint-text">Answer truthfully — only the asker sees the result.</p>
+          <p className="hint-text">Answer truthfully — everyone sees the result on the TV.</p>
           <div className="answer-buttons">
             <button className="btn btn-accept btn-xl" onClick={() => void post('answer', { answer: 'yes' })}>Yes</button>
             <button className="btn btn-reject btn-xl" onClick={() => void post('answer', { answer: 'no' })}>No</button>

@@ -261,6 +261,8 @@ html[data-view="phone"] body { background: radial-gradient(700px 500px at 50% 0%
     linear-gradient(45deg, transparent 43%, #ff2f7d 43%, #ff2f7d 57%, transparent 57%),
     linear-gradient(-45deg, transparent 43%, #ff2f7d 43%, #ff2f7d 57%, transparent 57%);
 }
+.color-frame { position: absolute; inset: 0; border: 8px solid; pointer-events: none; box-shadow: inset 0 0 18px currentColor; }
+.card-foods { position: absolute; left: 4px; right: 4px; bottom: 4px; display: flex; justify-content: center; flex-wrap: wrap; gap: 1px; font-size: .85rem; background: rgba(8,12,24,.65); border-radius: 6px; padding: 2px; }
 .found-by { font-size: .62rem; color: #8cf0c4; border: 1px solid rgba(61,220,151,.4); border-radius: 999px; padding: 1px 6px; }
 .found-avatar { object-fit: cover; border-radius: 50%; border: 2px solid var(--good); }
 .history-list { display: flex; flex-direction: column; gap: 8px; }
@@ -285,6 +287,9 @@ html[data-view="phone"] body { background: radial-gradient(700px 500px at 50% 0%
 .friend-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
 .friend-tile { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .friend-tile small { color: var(--muted); font-size: .7rem; }
+.friend-foods { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; font-size: .9rem; }
+.friend-color { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); }
+.friend-found { color: #8cf0c4 !important; font-weight: 700; }
 .board-summary { display: flex; flex-wrap: wrap; gap: 6px; }
 .board-summary span { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 9px; font-size: .72rem; color: var(--muted); }
 .board-summary span.active { border-color: var(--accent); color: var(--accent); }

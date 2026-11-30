@@ -19,11 +19,14 @@ function BoardCardView({ card, state, remaining }: { card: BoardCard; state: Roo
       <div className="tv-card-portrait">
         {url ? <img src={url} alt="" /> : <div className="tv-card-blank">{card.name.slice(0, 1).toUpperCase()}</div>}
         {revealedColor && <span className="color-frame" style={{ borderColor: revealedColor }} title={`Favourite colour: ${revealedColor}`} />}
-        {foods.length > 0 && <span className="card-foods">{foods.map((food) => <span key={food}>{foodById(food)?.emoji}</span>)}</span>}
         {owner && <span className="card-badge found" title={`Found by ${owner.name}`}>FOUND!{owner.foundBy ? ` · ${state.players.find((p) => p.id === owner.foundBy)?.name ?? ''}` : ''}</span>}
       </div>
-      <div className="tv-card-caption">
-        <strong>{card.name}</strong>
+      <div className="tv-card-caption" title={card.name}>
+        {foods.length > 0 ? (
+          <span className="card-foods">{foods.map((food) => <span key={food}>{foodById(food)?.emoji}</span>)}</span>
+        ) : (
+          <strong>{card.name}</strong>
+        )}
         {owner && <span className="host-dot" title="Found">★</span>}
       </div>
     </div>
@@ -177,24 +180,6 @@ export function TvView({ roomCode }: { roomCode: string }) {
                           : 'Pick a friend and ask a question on your phone.'}
                       </span>
                       {askedCard && <small>Question: {askedCard.name}</small>}
-                    </div>
-                  </div>
-                )}
-                {state.publicBoard.targetId && state.phase === 'playing' && (
-                  <div className="suspect-feed">
-                    <div className="suspect-feed-copy">
-                      <strong>
-                        NOW GUESSING: {state.players.find((player) => player.id === state.publicBoard.targetId)?.name}
-                      </strong>
-                      <small>
-                        {state.players.find((player) => player.id === state.publicBoard.ownerId)?.name}'s board ·{' '}
-                        {state.publicBoard.remaining.length} suspects left · live
-                      </small>
-                    </div>
-                    <div className="suspect-chips">
-                      {state.board
-                        .filter((card) => state.publicBoard.remaining.includes(card.id))
-                        .map((card) => <span key={card.id}>{card.name}</span>)}
                     </div>
                   </div>
                 )}

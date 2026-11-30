@@ -262,7 +262,7 @@ html[data-view="phone"] body { background: radial-gradient(700px 500px at 50% 0%
     linear-gradient(-45deg, transparent 43%, #ff2f7d 43%, #ff2f7d 57%, transparent 57%);
 }
 .color-frame { position: absolute; inset: 0; border: 8px solid; pointer-events: none; box-shadow: inset 0 0 18px currentColor; }
-.card-foods { position: absolute; left: 4px; right: 4px; bottom: 4px; display: flex; justify-content: center; flex-wrap: wrap; gap: 1px; font-size: .85rem; background: rgba(8,12,24,.65); border-radius: 6px; padding: 2px; }
+.card-foods { display: inline-flex; justify-content: center; flex-wrap: wrap; gap: 1px; font-size: .9rem; line-height: 1; }
 .found-by { font-size: .62rem; color: #8cf0c4; border: 1px solid rgba(61,220,151,.4); border-radius: 999px; padding: 1px 6px; }
 .found-avatar { object-fit: cover; border-radius: 50%; border: 2px solid var(--good); }
 .history-list { display: flex; flex-direction: column; gap: 8px; }

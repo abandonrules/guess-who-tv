@@ -46,6 +46,8 @@ export interface RoomState {
   foundIds: string[];
   reveals: { playerId: string; name: string; cardId: string }[];
   turn: TurnState;
+  review: { askerId: string; targetId: string; question: string | null; questionId: string | null; answer: 'yes' | 'no' } | null;
+  publicBoard: { ownerId: string | null; targetId: string | null; remaining: string[] };
   players: PlayerState[];
 }
 

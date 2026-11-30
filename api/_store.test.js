@@ -5,6 +5,8 @@ process.env.ROOM_TTL_SECONDS = '1';
 process.env.PHOTO_TTL_SECONDS = '1';
 
 const { writeRoom, readRoom, writePhoto, readPhoto, readCharacters, writeCharacters } = await import('./_store.js');
+const { STOCK_CHARACTERS } = await import('./_stock.js');
+const { QUESTIONS, matchesQuestion } = await import('../shared/questions.js');
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -23,6 +25,16 @@ test('an empty store seeds the 31-card stock library', async () => {
   const characters = await readCharacters();
   assert.equal(characters.length, 31);
   assert.ok(characters.every((card) => card.photoId.startsWith('stock:')));
+});
+
+test('every stock card has a definite answer to every catalogue question', () => {
+  assert.equal(STOCK_CHARACTERS.length, 31);
+  for (const question of QUESTIONS) {
+    for (const [index, card] of STOCK_CHARACTERS.entries()) {
+      const result = matchesQuestion({ ...card, row: index < 7 ? 0 : index < 17 ? 1 : 2 }, question);
+      assert.equal(typeof result, 'boolean', `${card.name} has no answer for ${question.id}`);
+    }
+  }
 });
 
 test('a partial library with broken photos heals to the full stock deck', async () => {

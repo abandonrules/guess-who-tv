@@ -152,7 +152,7 @@ def play(players_count, max_rounds=3, spread_points=False):
         state, mine = data["state"], data["private"]
         turns += 1
 
-        for _ in range(9):
+        for _ in range(1):  # a question spends the turn; one per turn
             data = snapshot(code, me["token"])
             state, mine = data["state"], data["private"]
             question = pick_question(state, target["id"], mine)
@@ -170,8 +170,26 @@ def play(players_count, max_rounds=3, spread_points=False):
                 answer = "yes" if card["traits"].get(qid) else "no"
             data = post("answer", token=target_player["token"], answer=answer)
             state = data["state"]
-            post("apply-question", token=me["token"], targetId=target["id"])
+            # Simulate the phone's swipes: discard every card that does not match the answer.
+            answer_yes = answer == "yes"
+            for suspect in state["board"]:
+                if qid.startswith("row-"):
+                    matches = suspect["row"] == {"row-top": 0, "row-middle": 1, "row-bottom": 2}[qid]
+                elif qid in ("person", "animal", "object"):
+                    matches = suspect["category"] == qid
+                else:
+                    matches = bool(suspect["traits"].get(qid))
+                if matches != answer_yes:
+                    post("eliminate", token=me["token"], targetId=target["id"], cardId=suspect["id"], keep=False)
             asked += 1
+
+        # Asking spends the turn; rotate back to the asker before accusing on the next turn.
+        for _ in range(len(players) + 1):
+            current = state["players"][state["activeIndex"]]
+            if current["id"] == active["id"] or state["phase"] != "playing":
+                break
+            current_token = next(p["token"] for p in players if p["id"] == current["id"])
+            state = post("next", token=current_token)["state"]
 
         data = snapshot(code, me["token"])
         state, mine = data["state"], data["private"]

@@ -199,6 +199,9 @@ html[data-view="phone"] body { background: radial-gradient(700px 500px at 50% 0%
   display: grid; place-items: center; transition: transform .05s linear;
 }
 .swipe-card img, .swipe-blank { width: 100%; height: 100%; object-fit: cover; }
+.swipe-card .card-image { width: 100% !important; height: 100% !important; border-radius: 0; }
+.all-reviewed { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.all-reviewed .card-image { border-radius: 14px; }
 .swipe-blank { display: grid; place-items: center; font-size: 6rem; font-weight: 900; color: #8292bb; }
 .swipe-name { position: absolute; bottom: 0; left: 0; right: 0; padding: 30px 16px 14px; background: linear-gradient(transparent, rgba(4,7,16,.9)); font-size: 1.4rem; font-weight: 800; text-align: center; }
 .swipe-stamp { position: absolute; top: 24px; font-size: 1.5rem; font-weight: 900; letter-spacing: .08em; border: 4px solid currentColor; border-radius: 8px; padding: 4px 12px; pointer-events: none; }
@@ -238,6 +241,12 @@ html[data-view="phone"] body { background: radial-gradient(700px 500px at 50% 0%
 .invite-row .btn { padding: 9px 12px; font-size: .82rem; }
 .invite-status { color: var(--good); font-size: .78rem; margin: 6px 0 0; }
 .header-qr { background: #fff; padding: 5px; border-radius: 10px; line-height: 0; }
+
+.suspect-feed { background: var(--panel); border: 1px solid rgba(255,204,77,.35); border-radius: 16px; padding: 10px 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.suspect-feed-copy strong { display: block; font-size: 1.05rem; }
+.suspect-feed-copy small { color: var(--muted); font-size: .72rem; }
+.suspect-chips { display: flex; flex-wrap: wrap; gap: 5px; max-height: 58px; overflow: hidden; }
+.suspect-chips span { background: rgba(255,204,77,.12); border: 1px solid rgba(255,204,77,.3); border-radius: 999px; padding: 3px 8px; font-size: .68rem; color: #ffe3a3; }
 
 /* ---------- Private detective board ---------- */
 .own-card { display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, rgba(255,204,77,.14), rgba(255,122,89,.08)); border: 1px solid rgba(255,204,77,.4); border-radius: 16px; padding: 10px; }
@@ -285,6 +294,9 @@ html[data-view="admin"] body { background: radial-gradient(800px 500px at 50% 0%
 .admin-form { display: grid; grid-template-columns: 1fr 220px; gap: 22px; }
 .admin-fields { display: flex; flex-direction: column; gap: 10px; }
 .admin-textarea { resize: vertical; min-height: 84px; }
+.trait-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.trait-row .text-input { width: 130px; padding: 9px 10px; }
+.trait-row label { display: flex; align-items: center; gap: 5px; font-size: .8rem; color: var(--muted); text-transform: capitalize; }
 .admin-preview { border: 1px dashed var(--line); border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--muted); text-align: center; padding: 12px; }
 .admin-preview img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
 .admin-preview small { font-size: .72rem; }

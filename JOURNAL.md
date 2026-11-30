@@ -107,6 +107,20 @@ ended the game; (b) `allSolved` counted the active player, so a found active pla
 unfound target sat in a deadlock. Fixed with a plain rotation for found players and an `allSolved`
 test of "no other unfound player". Subsequent runs reached `round=2` with scores carried forward.
 
+### 9. Known answers and the live TV suspect list
+
+The user reported a cat surviving "Is it an animal?". Cause: the swipe UX had made patrons do all
+crossing-off manually even though stock cards carry category/traits. Fixed by applying catalogue
+answers in `answerQuestion()` against every board card; measured with a new API test that loops
+`QUESTIONS` and compares the crossed-off set to the expected non-matching ids (`api/questions.test.js`).
+A direct API check after answering "no" to "animal" showed 28 of 31 suspects left and the cat's
+`stock-01` absent. The phone now hides questions whose answer is already uniform across the
+remaining deck, and admin-added cards can be given the same traits.
+
+The TV now receives `publicBoard` (only the active/reviewer's remaining ids for their current
+target) and renders a live suspect list, satisfying "the TV should update in realtime with that
+person's suspect list" without exposing anyone else's board.
+
 ## Dated log
 
 - 2026-11-28 — initial app: polling REST, Redis/memory adapter, derangement, TV + phone flow.
@@ -118,6 +132,7 @@ test of "no other unfound player". Subsequent runs reached `round=2` with scores
 - 2026-11-29 — full redesign to per-friend boards and question-based play.
 - 2026-11-29 — repo moved under `~/code`, smoke scripts and journal committed into it.
 - 2026-11-29 — Python headless playtest; fixed public secret leak and two turn/deadlock bugs.
+- 2026-11-29 — swipe-deck UX, known question answers, live TV suspect list, per-question API test.
 
 ## Status
 

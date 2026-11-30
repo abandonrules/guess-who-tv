@@ -48,12 +48,13 @@ test('a full question-and-accusation turn works over the API', async () => {
   assert.equal(asked.body.state.turn.question, 'Do they wear glasses?');
 
   const answered = await call({ action: 'answer', code, token: alex.body.token, answer: 'yes' });
-  assert.equal(answered.body.state.turn.answer, 'yes');
+  assert.equal(answered.body.state.review.answer, 'yes');
+  await call({ action: 'next', code, token: alex.body.token });
 
   const eliminated = await call({
     action: 'eliminate', code, token: sam.body.token, targetId: target.id, cardId: 'stock-05', keep: false,
   });
-  assert.equal(eliminated.body.private.boards[target.id][0], 'stock-05');
+  assert.ok(eliminated.body.private.boards[target.id].includes('stock-05'));
   assert.equal(asked.body.private.boards[target.id], undefined, 'other players never see the board');
 
   const accused = await call({

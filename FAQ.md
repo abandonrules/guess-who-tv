@@ -30,8 +30,36 @@ name, photo or id. The TV never sees anyone's eliminations or chosen character.
 
 **Q: What is a turn?**
 A: Pick a friend to investigate, ask a question out loud (from the list or your own wording), and
-that friend taps Yes/No on their phone. Listed questions cross off non-matching cards on *your*
-board for that friend automatically. For a custom question, tap cards to rule them out yourself.
+that friend taps Yes/No on their phone. Asking a question spends your turn. Your phone then opens
+that friend's swipe deck so you can keep or discard suspects in private.
+
+**Q: How does the swipe deck work?**
+A: One suspect at a time. Swipe **right** (or tap **Keep**) to leave them in play, **left** (or
+**Discard**) to rule them out. **Undo** reverses your last swipe. A counter shows, for example,
+"8 of 31 reviewed". When you reach the end you see "15 suspects left for Alex"; next time you
+question Alex you swipe only through those 15. Jamie has a completely separate deck. Tap
+**Review discards** to restore anyone you ruled out by mistake.
+
+**Q: When can I guess?**
+A: When your deck for a friend is down to one suspect, their portrait appears with a **Guess this
+character** button. A guess takes your turn, so if you just asked a question you make that guess
+on your next turn.
+
+**Q: Does the app know the answer to each question?**
+A: Yes. Every library card records its category (person/animal/object) and visible traits
+(glasses, hat, facial hair), including the cat. When a friend answers a listed question, the
+server crosses off every card whose answer disagrees automatically — answer "no" to "Is it an
+animal?" and all animals, including the cat, are removed. Admin-added cards can be given the
+same traits in the studio.
+
+**Q: Why is a question missing from my list?**
+A: If every remaining suspect would give the same answer, the question is hidden — asking it
+would tell you nothing. For example, with no animals left, "Is it an animal?" disappears.
+
+**Q: Can I see a suspect list on the TV?**
+A: Yes. While someone is investigating (or reviewing after a question), the TV shows that
+person's current suspect count and the names still in play. It updates as phones discard or
+restore cards. Other players' boards stay private.
 
 **Q: Can I have different suspect counts for different friends?**
 A: Yes. Your boards are stored per friend — you might have three suspects left for Alex and

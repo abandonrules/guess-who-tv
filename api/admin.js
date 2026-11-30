@@ -41,14 +41,20 @@ export default async function handler(req, res) {
         return sendJson(res, 400, { error: 'Upload an image for the character first.' });
       }
       const name = String(body.name ?? '').trim().slice(0, 40) || `${description.slice(0, 22)}…`;
+      const category = ['person', 'animal', 'object'].includes(body.category) ? body.category : 'person';
+      const traits = {
+        glasses: Boolean(body.traits?.glasses),
+        hat: Boolean(body.traits?.hat),
+        beard: Boolean(body.traits?.beard),
+      };
       const existing = characters.find((c) => c.id === body.id);
       if (existing) {
-        Object.assign(existing, { name, description, photoId, active: body.active !== false });
+        Object.assign(existing, { name, description, photoId, category, traits, active: body.active !== false });
       } else {
         if (characters.length >= MAX_CHARACTERS) {
           return sendJson(res, 400, { error: `Maximum ${MAX_CHARACTERS} characters reached.` });
         }
-        characters.push({ id: newId(), name, description, photoId, active: body.active !== false });
+        characters.push({ id: newId(), name, description, photoId, category, traits, active: body.active !== false });
       }
       await writeCharacters(characters);
     } else if (body.action === 'delete-character') {

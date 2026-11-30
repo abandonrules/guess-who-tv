@@ -144,6 +144,24 @@ export function TvView({ roomCode }: { roomCode: string }) {
                     </div>
                   </div>
                 )}
+                {state.publicBoard.targetId && state.phase === 'playing' && (
+                  <div className="suspect-feed">
+                    <div className="suspect-feed-copy">
+                      <strong>
+                        {state.publicBoard.remaining.length} suspects left for{' '}
+                        {state.players.find((player) => player.id === state.publicBoard.targetId)?.name}
+                      </strong>
+                      <small>
+                        {state.players.find((player) => player.id === state.publicBoard.ownerId)?.name}'s board · live
+                      </small>
+                    </div>
+                    <div className="suspect-chips">
+                      {state.board
+                        .filter((card) => state.publicBoard.remaining.includes(card.id))
+                        .map((card) => <span key={card.id}>{card.name}</span>)}
+                    </div>
+                  </div>
+                )}
                 {state.phase === 'finished' && (
                   <div className="winner-banner">
                     <span>🏆 {winner?.name ?? 'Nobody'} wins!</span>

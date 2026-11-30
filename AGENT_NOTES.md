@@ -40,6 +40,14 @@ deliberately left out, and how to verify changes.
   The first `advanceTurn` skipped found players, making the redeal path unreachable; the first
   `allSolved` also counted the active player, causing a deadlock when a *found* player was active
   and everyone else had been found. Both are fixed and covered by tests.
+- Catalogue answers are applied **server-side** in `answerQuestion()` using each card's stored
+  traits, so the cat is removed when "Is it an animal?" is answered "no". `applyQuestion()` remains
+  as an idempotent manual trigger. `api/questions.test.js` exercises every catalogue question
+  through the HTTP handler and asserts the exact crossed-off set.
+- `publicState().publicBoard` exposes only the active/reviewing player's remaining suspect ids for
+  their current target, so the TV can show a live suspect list. Other players' boards stay private.
+- The phone hides a catalogue question when every remaining card would answer it the same way.
+  Admin-added cards get editable category/traits in the studio so no question is unknowable.
 - Shared questions live in `shared/questions.js` (plain JS with trait matching) and are imported by
   both the Node functions and the Vite client; `shared/questions.d.ts` gives TS the types.
 - The stock manifest carries `category` and `traits` (glasses/hat/beard) so listed questions can

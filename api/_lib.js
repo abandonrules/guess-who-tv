@@ -58,6 +58,7 @@ export function createRoom(code = newCode(), backgroundPhotoId = null) {
     board: [],
     foundIds: [],
     turn: emptyTurn(),
+    review: null,
     backgroundPhotoId,
     createdAt: Date.now(),
   };
@@ -146,6 +147,7 @@ export function startRound(room, { isReset = false, redeal = false, characters =
   room.activeIndex = 0;
   room.foundIds = [];
   room.turn = emptyTurn();
+  room.review = null;
   for (const player of room.players) {
     player.score = isReset && !redeal ? 0 : player.score;
     player.boards = {};
@@ -174,6 +176,7 @@ export function selectTarget(room, player, targetId) {
   const target = room.players.find((p) => p.id === targetId);
   if (!target || target.id === player.id) throw new GameError('Choose another player.');
   room.turn = { ...emptyTurn(), targetId: target.id };
+  room.review = null;
 }
 
 export function askQuestion(room, player, questionId, text) {
@@ -193,31 +196,59 @@ export function askQuestion(room, player, questionId, text) {
   return target.id;
 }
 
+function applyCatalogueAnswer(room, asker, targetId, questionId, answer) {
+  const question = questionById(questionId);
+  if (!question) return;
+  const board = asker.boards[targetId] ?? (asker.boards[targetId] = []);
+  const answerYes = answer === 'yes';
+  for (const card of room.board) {
+    const matches = matchesQuestion(card, question);
+    // Every catalogue question has a definite answer for every card in the deck.
+    if (matches !== null && matches !== answerYes && !board.includes(card.id)) board.push(card.id);
+  }
+}
+
 export function answerQuestion(room, player, answer) {
   if (room.phase !== 'playing' || !room.turn.awaitingAnswer) throw new GameError('No question is waiting for an answer.');
   if (player?.id !== room.turn.targetId) throw new GameError("It isn't your question to answer.");
   if (answer !== 'yes' && answer !== 'no') throw new GameError('Answer yes or no.');
   room.turn.answer = answer;
   room.turn.awaitingAnswer = false;
+  const asker = room.players[room.activeIndex];
+  const review = {
+    askerId: asker.id,
+    targetId: room.turn.targetId,
+    question: room.turn.question,
+    questionId: room.turn.questionId,
+    answer,
+  };
+  if (review.questionId) applyCatalogueAnswer(room, asker, review.targetId, review.questionId, answer);
+  // Asking a question spends the turn; the asker keeps the private review deck.
+  advanceTurn(room);
+  room.review = review;
 }
 
 export function applyQuestion(room, player, targetId) {
-  assertActive(room, player);
-  if (targetId !== room.turn.targetId) throw new GameError('That board is not being investigated.');
-  if (!room.turn.questionId || !room.turn.answer) throw new GameError('No answered catalogue question to apply.');
-  const question = questionById(room.turn.questionId);
-  if (!question) throw new GameError('Unknown question.');
-  const board = player.boards[targetId] ?? (player.boards[targetId] = []);
-  const answerYes = room.turn.answer === 'yes';
-  for (const card of room.board) {
-    const matches = matchesQuestion(card, question);
-    if (matches !== null && matches !== answerYes && !board.includes(card.id)) board.push(card.id);
+  if (!player) throw new GameError('Join the room first.');
+  const reviewing = room.review?.askerId === player.id && targetId === room.review.targetId;
+  if (!reviewing) assertActive(room, player);
+  if (targetId !== (reviewing ? room.review.targetId : room.turn.targetId)) {
+    throw new GameError('That board is not being investigated.');
   }
+  const questionId = reviewing ? room.review.questionId : room.turn.questionId;
+  const answer = reviewing ? room.review.answer : room.turn.answer;
+  if (!questionId || !answer) throw new GameError('No answered catalogue question to apply.');
+  if (!questionById(questionId)) throw new GameError('Unknown question.');
+  applyCatalogueAnswer(room, player, targetId, questionId, answer);
 }
 
 export function eliminate(room, player, targetId, cardId, keep) {
-  assertActive(room, player);
-  if (targetId !== room.turn.targetId) throw new GameError('That board is not being investigated.');
+  if (!player) throw new GameError('Join the room first.');
+  const reviewing = room.review?.askerId === player.id && targetId === room.review.targetId;
+  if (!reviewing) assertActive(room, player);
+  if (targetId !== (reviewing ? room.review.targetId : room.turn.targetId)) {
+    throw new GameError('That board is not being investigated.');
+  }
   if (!room.board.some((card) => card.id === cardId)) throw new GameError('Unknown card.');
   const board = player.boards[targetId] ?? (player.boards[targetId] = []);
   const index = board.indexOf(cardId);
@@ -247,8 +278,12 @@ function finish(room) {
 
 export function accuse(room, player, targetId, cardId) {
   assertActive(room, player);
-  const target = requireTarget(room);
-  if (targetId !== target.id) throw new GameError('Accuse the player you are investigating.');
+  const target = room.players.find((entry) => entry.id === targetId);
+  if (!target || target.id === player.id) throw new GameError('Choose another player.');
+  const allowed =
+    room.turn.targetId === targetId ||
+    (room.review?.askerId === player.id && room.review.targetId === targetId);
+  if (!allowed) throw new GameError('Investigate that friend before accusing them.');
   if (target.found) throw new GameError('That character has already been found.');
   if (!room.board.some((card) => card.id === cardId)) throw new GameError('Unknown card.');
 
@@ -271,6 +306,14 @@ export function nextTurn(room) {
 }
 
 export function publicState(room) {
+  let ownerId = room.players[room.activeIndex]?.id ?? null;
+  let targetId = room.turn.targetId ?? null;
+  if (!targetId && room.review) {
+    ownerId = room.review.askerId;
+    targetId = room.review.targetId;
+  }
+  const boardOwner = room.players.find((player) => player.id === ownerId);
+  const removed = targetId && boardOwner ? boardOwner.boards[targetId] ?? [] : [];
   return {
     code: room.code,
     phase: room.phase,
@@ -281,6 +324,12 @@ export function publicState(room) {
     board: room.board.map((card) => ({ ...card, traits: { ...card.traits } })),
     foundIds: [...room.foundIds],
     turn: { ...room.turn },
+    review: room.review ? { ...room.review } : null,
+    publicBoard: {
+      ownerId,
+      targetId,
+      remaining: room.board.filter((card) => !removed.includes(card.id)).map((card) => card.id),
+    },
     // Only the human name is public. A player's card (id, photo, character name)
     // stays hidden until a correct accusation puts it in `reveals`.
     players: room.players.map((p) => ({

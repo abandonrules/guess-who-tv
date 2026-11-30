@@ -23,8 +23,14 @@ private is shown on the TV.
    "Chris is questioning Alex."
 4. **Ask out loud.** Pick a question from the phone's list (row, glasses, hat, beard, person,
    animal, object) or type your own. The TV shows the question; the friend taps **Yes** or
-   **No** on their phone. Listed questions automatically cross off every non-matching card on
-   *your* board for that friend; custom questions are crossed off by tapping cards.
+   **No** on their phone. The server knows every card's answer from its stored traits and crosses
+   off disagreeing cards; the TV shows that person's remaining suspect list live. Asking spends
+   your turn, and your phone opens that friend's swipe deck. Questions whose answer is already
+   the same for every remaining card are hidden.
+5. **Swipe through the deck.** One suspect at a time: swipe right / **Keep** to leave them in
+   play, left / **Discard** to rule them out, **Undo** to reverse the last swipe. A counter shows
+   "X of 31 reviewed". At the end you see "N suspects left for Alex"; Jamie's deck is separate.
+   **Review discards** restores anyone ruled out by mistake.
 5. **Keep separate boards.** Your suspicions about Alex and Jamie are stored separately — you
    can be down to three suspects for one friend and nineteen for another. The TV never shows
    anyone's eliminations.
@@ -63,7 +69,9 @@ Open `/?view=admin` (linked from the landing page) and enter the `ADMIN_PASSWORD
 Every enabled library character appears on the board in a fixed order. A card a player picked at
 join becomes that player's secret identity (their human name stays private); the remaining cards
 are ordinary suspects that could be somebody's secret. The stock manifest records traits
-(glasses, hat, beard, person/animal/object) so listed questions can cross off cards automatically.
+(glasses, hat, beard, person/animal/object) so listed questions have a known answer on every card
+and can cross off disagreeing cards automatically. The admin studio lets you set these traits for
+custom characters too.
 A game snapshots the enabled characters and background at start; mid-game admin edits do not
 disturb an active room.
 
@@ -180,7 +188,8 @@ id is only in their own `private` payload.
 
 ## Tests
 
-`npm test` covers the 31-card rows, per-friend boards, question answers and auto-cross-off,
+`npm test` covers the 31-card rows, per-friend boards, every catalogue question through the API,
+auto-cross-off,
 accusations, scoring/redeal, private-state isolation, token reconnect, key expiry, admin auth/CRUD
 and the health endpoint. `scripts/*.mjs` contains repeatable API smoke tests. `JOURNAL.md` records
 the working notes and dead ends; `FAQ.md` is user-facing.

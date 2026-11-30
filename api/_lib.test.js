@@ -64,10 +64,13 @@ test('a listed question gets an answer and manual elimination is per target', ()
   assert.equal(room.turn.awaitingAnswer, true);
   assert.throws(() => answerQuestion(room, players[0], 'yes'), GameError);
   answerQuestion(room, players[1], 'no');
-  assert.equal(room.turn.answer, 'no');
+  assert.equal(room.review.answer, 'no');
+  assert.equal(room.review.askerId, players[0].id);
+  assert.equal(room.activeIndex, 1, 'asking spends the turn');
   eliminate(room, players[0], players[1].id, 'c10', false);
-  assert.deepEqual(players[0].boards[players[1].id], ['c10']);
+  assert.ok(players[0].boards[players[1].id].includes('c10'), 'manual elimination is recorded');
   assert.equal(players[2].boards[players[1].id], undefined);
+  room.activeIndex = 0;
   selectTarget(room, players[0], players[2].id);
   assert.equal(players[0].boards[players[2].id], undefined, 'each friend has their own board');
 });
@@ -77,6 +80,9 @@ test('a catalogue answer crosses off every non-matching card automatically', () 
   selectTarget(room, players[0], players[1].id);
   askQuestion(room, players[0], 'glasses', '');
   answerQuestion(room, players[1], 'yes');
+  const auto = players[0].boards[players[1].id] ?? [];
+  const matchingGlasses = room.board.filter((card) => card.traits.glasses).map((card) => card.id);
+  assert.equal(auto.length, room.board.length - matchingGlasses.length, 'answer auto-crosses on the server');
   applyQuestion(room, players[0], players[1].id);
   const board = players[0].boards[players[1].id];
   const glasses = room.board.filter((card) => card.traits.glasses).map((card) => card.id);

@@ -14,6 +14,8 @@ export function AdminView() {
   const [library, setLibrary] = useState<Library | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [category, setCategory] = useState<'person' | 'animal' | 'object'>('person');
+  const [traits, setTraits] = useState({ glasses: false, hat: false, beard: false });
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pendingImage, setPendingImage] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -98,11 +100,15 @@ export function AdminView() {
           name,
           description,
           photoId,
+          category,
+          traits,
         }),
       );
       setEditingId(null);
       setName('');
       setDescription('');
+      setCategory('person');
+      setTraits({ glasses: false, hat: false, beard: false });
       setPendingImage(null);
       setPreview(null);
       setNotice('Character saved.');
@@ -117,6 +123,8 @@ export function AdminView() {
     setEditingId(card.id);
     setName(card.name);
     setDescription(card.description);
+    setCategory(card.category ?? 'person');
+    setTraits(card.traits ?? { glasses: false, hat: false, beard: false });
     setPendingImage(null);
     setPreview(photoUrl(card.photoId));
     setError(null);
@@ -214,11 +222,28 @@ export function AdminView() {
             <input id="char-name" className="text-input" maxLength={40} placeholder="e.g. Wizard" value={name} onChange={(event) => setName(event.target.value)} />
             <label className="field-label" htmlFor="char-description">Description</label>
             <textarea id="char-description" className="text-input admin-textarea" maxLength={240} rows={3} placeholder="e.g. A tall wizard with a pointy hat and a silver staff" value={description} onChange={(event) => setDescription(event.target.value)} />
+            <div className="trait-row">
+              <select className="text-input" value={category} onChange={(event) => setCategory(event.target.value as 'person' | 'animal' | 'object')}>
+                <option value="person">Person</option>
+                <option value="animal">Animal</option>
+                <option value="object">Object</option>
+              </select>
+              {(['glasses', 'hat', 'beard'] as const).map((trait) => (
+                <label key={trait}>
+                  <input
+                    type="checkbox"
+                    checked={traits[trait]}
+                    onChange={(event) => setTraits((current) => ({ ...current, [trait]: event.target.checked }))}
+                  />
+                  {trait}
+                </label>
+              ))}
+            </div>
             <div className="photo-actions">
               <button className="btn btn-secondary" disabled={busy} onClick={() => characterFile.current?.click()}>
                 {busy ? 'Stylising…' : preview ? 'Change image' : 'Choose image'}
               </button>
-              {editingId && <button className="btn btn-ghost" onClick={() => { setEditingId(null); setName(''); setDescription(''); setPreview(null); setPendingImage(null); }}>Cancel edit</button>}
+              {editingId && <button className="btn btn-ghost" onClick={() => { setEditingId(null); setName(''); setDescription(''); setCategory('person'); setTraits({ glasses: false, hat: false, beard: false }); setPreview(null); setPendingImage(null); }}>Cancel edit</button>}
               <input ref={characterFile} className="visually-hidden" type="file" accept="image/*" onChange={(event) => void pickCharacterImage(event.target.files?.[0])} />
             </div>
             <button className="btn btn-primary" disabled={busy || !description.trim() || !preview} onClick={() => void saveCharacter()}>

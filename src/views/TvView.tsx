@@ -108,6 +108,21 @@ export function TvView({ roomCode }: { roomCode: string }) {
             <a className="tv-gear" href="/?view=admin" title="Character admin" aria-label="Character admin">⚙</a>
           </header>
 
+          {state.phase !== 'lobby' && state.questionLog.length > 0 && (
+            <div className="tv-questions">
+              <strong>Recent questions</strong>
+              {state.questionLog.slice(-3).reverse().map((entry, index) => (
+                <div key={index}>
+                  <span>
+                    {state.players.find((player) => player.id === entry.askerId)?.name} →{' '}
+                    {state.players.find((player) => player.id === entry.targetId)?.name}
+                  </span>
+                  <small>{entry.question} — {entry.answer?.toUpperCase()}</small>
+                </div>
+              ))}
+            </div>
+          )}
+
           {state.phase === 'lobby' ? (
             <section className="tv-lobby">
               <div className="qr-panel">
@@ -211,7 +226,7 @@ export function TvView({ roomCode }: { roomCode: string }) {
               </section>
 
               <footer className="tv-footer">
-                <span className="muted">Deductions stay private on each phone.</span>
+                <span className="muted">Question answers are shared; personal swipes stay private.</span>
                 <div className="footer-actions">
                   {state.phase === 'playing' && allFound && (
                     <button className="btn btn-primary" onClick={() => void post('redeal')}>Deal new identities</button>

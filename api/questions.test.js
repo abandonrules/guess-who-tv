@@ -42,7 +42,7 @@ test('every catalogue question via the API crosses off exactly the non-matching 
       .map((card) => card.id)
       .sort();
     assert.deepEqual([...eliminated].sort(), expected, `${question.id}: wrong cards crossed off`);
-    assert.deepEqual(view.state.globalRemoved.sort(), expected, `${question.id}: removed on every device`);
+    assert.deepEqual([...(view.state.sharedBoards[alex.playerId] ?? [])].sort(), expected, `${question.id}: public target board`);
     assert.ok(!expected.includes(targetCard.id));
   }
 });

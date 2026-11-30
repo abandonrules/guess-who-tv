@@ -59,7 +59,7 @@ export function createRoom(code = newCode(), backgroundPhotoId = null) {
     players: [],
     board: [],
     foundIds: [],
-    globalRemoved: [],
+    sharedBoards: {},
     turn: emptyTurn(),
     review: null,
     questionLog: [],
@@ -198,7 +198,7 @@ export function startRound(room, { isReset = false, redeal = false, characters =
   room.winnerId = null;
   room.activeIndex = 0;
   room.foundIds = [];
-  room.globalRemoved = [];
+  room.sharedBoards = {};
   room.turn = emptyTurn();
   room.review = null;
   room.questionLog = [];
@@ -276,7 +276,8 @@ function applyCatalogueAnswer(room, asker, targetId, questionId, answer) {
     // Every catalogue question has a definite answer for every card in the deck.
     if (matches !== null && matches !== answerYes) {
       if (!board.includes(card.id)) board.push(card.id);
-      if (!room.globalRemoved.includes(card.id)) room.globalRemoved.push(card.id);
+      const shared = room.sharedBoards[targetId] ?? (room.sharedBoards[targetId] = []);
+      if (!shared.includes(card.id)) shared.push(card.id);
     }
   }
 }
@@ -409,7 +410,7 @@ export function migrateRoom(room) {
   room.foundIds ??= [];
   room.turn ??= { targetId: null, question: null, questionId: null, custom: false, awaitingAnswer: false, answer: null };
   room.review ??= null;
-  room.globalRemoved ??= [];
+  room.sharedBoards ??= {};
   room.questionLog ??= [];
   room.aiLog ??= [];
   room.guessLog ??= [];
@@ -469,7 +470,10 @@ export function publicState(room) {
     targetId = room.review.targetId;
   }
   const boardOwner = room.players.find((player) => player.id === ownerId);
-  const removed = targetId && boardOwner ? boardOwner.boards[targetId] ?? [] : [];
+  const removed = [
+    ...(targetId && boardOwner ? boardOwner.boards[targetId] ?? [] : []),
+    ...(targetId ? room.sharedBoards[targetId] ?? [] : []),
+  ];
   return {
     code: room.code,
     phase: room.phase,
@@ -507,7 +511,9 @@ export function publicState(room) {
       targetId,
       remaining: room.board.filter((card) => !removed.includes(card.id)).map((card) => card.id),
     },
-    globalRemoved: [...room.globalRemoved],
+    sharedBoards: Object.fromEntries(
+      Object.entries(room.sharedBoards).map(([id, list]) => [id, [...list]]),
+    ),
     // Only the human name is public. A player's card (id, photo, character name)
     // stays hidden until a correct accusation puts it in `reveals`.
     players: room.players.map((p) => ({

@@ -89,7 +89,12 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .code-input:focus, .text-input:focus { border-color: var(--accent); }
 
 /* ---------- TV ---------- */
-.tv-screen { height: 100vh; overflow: hidden; padding: 20px 32px 16px; display: flex; flex-direction: column; gap: 12px; }
+.tv-screen { position: relative; height: 100vh; overflow: hidden; padding: 20px 32px 16px; display: flex; flex-direction: column; gap: 12px; }
+.tv-questions { position: absolute; top: 84px; right: 32px; z-index: 5; width: 270px; background: rgba(12,18,34,.9); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.tv-questions > strong { font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.tv-questions > div { border-top: 1px solid rgba(255,255,255,.08); padding-top: 6px; }
+.tv-questions span { display: block; font-size: .78rem; font-weight: 700; }
+.tv-questions small { display: block; color: var(--muted); font-size: .72rem; }
 html[data-view="tv"] body { background: #070b16; }
 .tv-loading { margin: auto; font-size: 1.4rem; color: var(--muted); }
 .tv-header { display: flex; align-items: center; gap: 20px; }

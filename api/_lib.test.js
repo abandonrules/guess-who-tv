@@ -76,6 +76,17 @@ test('a listed question gets an answer and manual elimination is per target', ()
   assert.equal(players[0].boards[players[2].id], undefined, 'each friend has their own board');
 });
 
+test('question eliminations belong to one target and reset for another', () => {
+  const { room, players } = setup(3);
+  selectTarget(room, players[0], players[1].id);
+  askQuestion(room, players[0], 'glasses', '');
+  answerQuestion(room, players[1], 'yes');
+  assert.ok(publicState(room).publicBoard.remaining.length < 31);
+  room.activeIndex = 0;
+  selectTarget(room, players[0], players[2].id);
+  assert.equal(publicState(room).publicBoard.remaining.length, 31, 'new target gets a fresh board');
+});
+
 test('a catalogue answer crosses off every non-matching card automatically', () => {
   const { room, players } = setup(3);
   selectTarget(room, players[0], players[1].id);

@@ -37,7 +37,8 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
   }, [sessionKey]);
 
   const eliminated = target ? mine.boards[target.id] ?? [] : [];
-  const remaining = state.board.filter((card) => !eliminated.includes(card.id) && !state.globalRemoved.includes(card.id));
+  const shared = target ? state.sharedBoards[target.id] ?? [] : [];
+  const remaining = state.board.filter((card) => !eliminated.includes(card.id) && !shared.includes(card.id));
   const foodOptions = target ? state.playerFoods[target.id] ?? [] : [];
   const usefulQuestions = QUESTIONS.filter((question) => {
     if (question.trait === 'food') {
@@ -165,7 +166,7 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
             <button className="btn btn-ghost btn-small" disabled={history.length === 0} onClick={() => void undo()}>↶ Undo</button>
           </div>
           <div className="phone-board">
-            {state.board.filter((card) => !state.globalRemoved.includes(card.id)).map((card) => {
+            {state.board.filter((card) => !shared.includes(card.id)).map((card) => {
               const out = eliminated.includes(card.id);
               const isYou = card.id === mine.secretCharacterId;
               return (

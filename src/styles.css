@@ -128,7 +128,9 @@ html[data-view="tv"] body { background: #070b16; }
 .turn-banner span { color: var(--muted); }
 .winner-banner { flex-direction: column; align-items: center; border-color: rgba(255,204,77,.5); font-size: 1.8rem; font-weight: 900; }
 .winner-banner small { color: var(--muted); font-size: .9rem; font-weight: 400; }
-.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; flex: 1; align-content: start; }
+.card-rows { flex: 1; display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+.card-row { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 10px; }
+.card-placeholder { display: grid; place-items: center; border: 2px dashed rgba(255,255,255,.12); border-radius: 8px; background: rgba(255,255,255,.03); color: rgba(255,255,255,.2); font-family: Georgia, serif; font-size: 2rem; aspect-ratio: 3 / 4; }
 .tv-card {
   border-radius: 8px; overflow: hidden; background: #0e1626; border: 3px solid #7c8aa8;
   display: flex; flex-direction: column; transition: opacity .25s, filter .25s, transform .2s;
@@ -276,7 +278,7 @@ html[data-view="admin"] body { background: radial-gradient(800px 500px at 50% 0%
   .tv-lobby { grid-template-columns: 1fr; }
   .qr-panel { order: 2; }
   .tv-header { flex-wrap: wrap; }
-  .card-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+  .card-row { gap: 6px; }
   .tv-footer { flex-direction: column; align-items: stretch; }
 }
 @media (max-width: 900px) {

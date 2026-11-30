@@ -1,5 +1,8 @@
 import type { CharacterCard, PublicPlayer, RoomState } from './types';
 
+export const BOARD_ROWS = [7, 10, 14] as const;
+export const BOARD_SIZE = BOARD_ROWS.reduce((sum, size) => sum + size, 0);
+
 export interface BoardCard {
   id: string;
   name: string;

@@ -56,6 +56,11 @@ A: You already know you are not yourself, so your own card starts eliminated. Ev
 swipe left gets a big pink X on the TV board — for everyone to see — but *why* you eliminated it
 stays private.
 
+**Q: Why are there three rows of different lengths?**
+A: The TV board is laid out as 7 + 10 + 14 cards. Player cards fill the first slots and
+unpicked library characters follow. If there aren't enough characters yet, the remaining slots
+show `?` — add more in the admin studio to fill all 31.
+
 **Q: What are the cards labelled "CARD"?**
 A: Admin-created characters. They are extra decoy cards on the board: they are never the secret
 answer, but you still have to rule them out. Guessing one counts as wrong and eliminates it.

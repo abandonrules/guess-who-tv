@@ -79,6 +79,19 @@ test('admin characters are board cards but never the secret answer', () => {
   assert.equal(active.score, 4, 'score counts player cards plus admin characters');
 });
 
+test('board is capped at 31 cards for rows of 7, 10 and 14', () => {
+  const { room, players } = roomWith(3);
+  const characters = Array.from({ length: 40 }, (_, i) => ({
+    id: `c${i}`,
+    name: `Card ${i}`,
+    description: 'A person or animal',
+    photoId: null,
+  }));
+  startRound(room, false, characters);
+  assert.equal(room.players.length + room.characters.length, 31);
+  assert.equal(room.characters.length, 28);
+});
+
 test('swiping right restores an eliminated card', () => {
   const { room, players } = roomWith(4);
   startRound(room);

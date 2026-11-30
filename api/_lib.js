@@ -10,6 +10,7 @@ export class GameError extends Error {
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MAX_PLAYERS = 20;
 const MAX_NAME = 24;
+export const BOARD_SIZE = 31; // three TV rows of 7 + 10 + 14
 
 export function newCode(length = 4) {
   let code = '';
@@ -110,7 +111,8 @@ export function startRound(room, isReset = false, characters = []) {
   room.phase = 'playing';
   room.winnerId = null;
   room.activeIndex = 0;
-  room.characters = characters.map((card) => ({
+  const slots = Math.max(0, BOARD_SIZE - room.players.length);
+  room.characters = characters.slice(0, slots).map((card) => ({
     id: card.id,
     name: card.name,
     description: card.description,

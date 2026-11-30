@@ -62,6 +62,14 @@ constraint.
   this by allowing decoys to be secret — nobody in the room would know the answer, so the social
   question loop breaks.
 
+### Fixed three-row board
+
+The TV renders exactly three rows of 7, 10 and 14 slots (`BOARD_ROWS` in `src/board.ts`).
+`BOARD_SIZE` is 31; `startRound()` caps dealt characters at `31 - players.length` so extra
+library entries never become invisible/un-guessable cards. Missing cards render as `?`
+placeholders with a footer hint, so the row lengths stay constant while the admin library is
+still being populated.
+
 ### Join-time character picker
 
 - `GET /api/gallery?code=…` is public and returns enabled library characters with a `claimed`

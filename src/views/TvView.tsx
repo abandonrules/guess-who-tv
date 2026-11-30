@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useGame } from '../useGame';
 import { Avatar } from '../components/Avatar';
 import { InviteLink } from '../components/InviteLink';
-import { boardCards, isFound, isGuessed, isOut, remainingCount, type BoardCard } from '../board';
+import { BOARD_ROWS, BOARD_SIZE, boardCards, isFound, isGuessed, isOut, remainingCount, type BoardCard } from '../board';
 import { photoUrl, type PublicPlayer } from '../types';
 
 function BoardCardView({ card, active }: { card: BoardCard; active: PublicPlayer }) {
@@ -60,6 +61,14 @@ export function TvView({ roomCode }: { roomCode: string }) {
   const winner = state?.players.find((p) => p.id === state.winnerId) ?? null;
   const joinUrl = `${window.location.origin}/?room=${code}`;
   const backgroundUrl = photoUrl(state?.backgroundPhotoId ?? null);
+  const cards = state ? boardCards(state) : [];
+  let cursor = 0;
+  const rows = BOARD_ROWS.map((size) => {
+    const row = cards.slice(cursor, cursor + size);
+    cursor += size;
+    return { size, row };
+  });
+  const missingSlots = Math.max(0, BOARD_SIZE - cards.length);
 
   return (
     <main
@@ -154,16 +163,27 @@ export function TvView({ roomCode }: { roomCode: string }) {
                     <small>Best score — fewest cards left when they guessed.</small>
                   </div>
                 )}
-                <div className="card-grid">
-                  {active &&
-                    boardCards(state).map((card) => (
-                      <BoardCardView key={card.id} card={card} active={active} />
-                    ))}
+                <div className="card-rows">
+                  {rows.map(({ size, row }, index) => (
+                    <div className="card-row" style={{ '--columns': size } as CSSProperties} key={index}>
+                      {active &&
+                        row.map((card) => (
+                          <BoardCardView key={card.id} card={card} active={active} />
+                        ))}
+                      {Array.from({ length: Math.max(0, size - row.length) }, (_, slot) => (
+                        <div className="card-placeholder" key={`empty-${index}-${slot}`}>?</div>
+                      ))}
+                    </div>
+                  ))}
                 </div>
               </section>
 
               <footer className="tv-footer">
-                <span className="muted">Private guesses stay on each player's device until they are found.</span>
+                <span className="muted">
+                  {missingSlots > 0
+                    ? `${missingSlots} empty board slots — add characters in the admin studio.`
+                    : "Private guesses stay on each player's device until they are found."}
+                </span>
                 <div className="footer-actions">
                   {state.phase === 'playing' && (
                     <button className="btn btn-secondary" onClick={() => void post('next')}>Next player →</button>

@@ -27,6 +27,10 @@ lock in a guess. Nothing private is shown on the TV.
    guessed correctly.
 6. **Next turn / new round.** Any device or the TV can advance. Highest score wins.
 
+The TV board is three fixed rows of **7, 10 and 14** cards (31 slots). Player cards come first,
+then unclaimed library characters; if the library is short, the remaining slots show `?`
+placeholders and a footer hint points to the admin studio. Games never deal more than 31 cards.
+
 ## Admin character studio
 
 Open `/?view=admin` (linked from the landing page) and enter the `ADMIN_PASSWORD`.

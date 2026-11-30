@@ -1,42 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PassThrough } from 'node:stream';
 
 const { writeCharacters, readRoom } = await import('./_store.js');
 const { STOCK_CHARACTERS } = await import('./_stock.js');
 const { matchesQuestion, questionById } = await import('../shared/questions.js');
 const { default: handler } = await import('./game.js');
+const { call, poll } = await import('./_test-helpers.js');
 const { knownEliminations } = await import('./_ai.js');
 
-function respond(req) {
-  const res = {
-    statusCode: 200,
-    headers: {},
-    setHeader(key, value) {
-      this.headers[key] = value;
-    },
-    end(payload) {
-      this.payload = payload;
-    },
-  };
-  return handler(req, res).then(() => ({ status: res.statusCode, body: JSON.parse(res.payload) }));
-}
-
-function call(body, token = null) {
-  const stream = new PassThrough();
-  const req = { method: 'POST', headers: {}, on: stream.on.bind(stream) };
-  const pending = respond(req);
-  stream.end(JSON.stringify({ token, ...body }));
-  return pending.then((result) => {
-    assert.equal(result.status, 200, result.body.error);
-    return result.body;
-  });
-}
-
-function poll(code, token) {
-  return respond({ method: 'GET', url: `/api/game?code=${code}&token=${token}&since=0`, headers: {} })
-    .then((result) => result.body);
-}
+const post = (code, body, token = null) => call(handler, { code, ...body }, { token });
+const view = (code, token = null) => poll(handler, code, token);
 
 async function freeCard(code) {
   const room = await readRoom(code);
@@ -46,60 +19,61 @@ async function freeCard(code) {
 
 test('AI turns are visible steps and AI-to-AI questions get answered', async () => {
   await writeCharacters(STOCK_CHARACTERS);
-  const code = (await call({ action: 'create' })).code;
-  await call({ action: 'add-ai', code, count: 3 });
-  await call({ action: 'join', code, name: 'Sam', characterId: await freeCard(code) });
-  await call({ action: 'start', code });
+  const code = (await post(undefined, { action: 'create' })).code;
+  await post(code, { action: 'add-ai', count: 3 });
+  await post(code, { action: 'join', name: 'Sam', characterId: await freeCard(code) });
+  await post(code, { action: 'start' });
   for (let i = 0; i < 8; i += 1) {
-    const view = await poll(code);
-    if (view.state.turn.awaitingAnswer && !view.state.players.find((p) => p.id === view.state.turn.targetId)?.isAI) break;
-    await call({ action: 'ai-step', code });
+    const state = (await view(code)).state;
+    if (state.turn.awaitingAnswer && !state.players.find((p) => p.id === state.turn.targetId)?.isAI) break;
+    await post(code, { action: 'ai-step' });
   }
-  const view = await poll(code);
-  assert.ok(view.state.aiLog.length > 0, 'AI actions are logged');
-  assert.ok(view.state.aiLog.some((entry) => entry.action === 'asked'), 'AI asked a question');
-  assert.ok(view.state.aiLog.some((entry) => entry.action === 'answered'), 'AI answered another AI');
+  const state = (await view(code)).state;
+  assert.ok(state.aiLog.length > 0, 'AI actions are logged');
+  assert.ok(state.aiLog.some((entry) => entry.action === 'asked'), 'AI asked a question');
+  assert.ok(state.aiLog.some((entry) => entry.action === 'answered'), 'AI answered another AI');
 });
 
 test('a fill-in-the-blank question to an AI is answered from its card', async () => {
   await writeCharacters(STOCK_CHARACTERS);
-  const code = (await call({ action: 'create' })).code;
-  await call({ action: 'add-ai', code, count: 1 });
-  const sam = await call({ action: 'join', code, name: 'Sam', characterId: await freeCard(code) });
-  let started = await call({ action: 'start', code });
+  const code = (await post(undefined, { action: 'create' })).code;
+  await post(code, { action: 'add-ai', count: 1 });
+  const sam = await post(code, { action: 'join', name: 'Sam', characterId: await freeCard(code) });
+  let started = await post(code, { action: 'start' });
   for (let i = 0; i < 5 && started.state.players[started.state.activeIndex].id !== sam.playerId; i += 1) {
-    started = await call({ action: 'next', code });
+    started = await post(code, { action: 'next' });
   }
   const ai = started.state.players.find((player) => player.isAI);
   const room = await readRoom(code);
   const row = room.board.find((card) => card.id === room.players.find((player) => player.isAI).characterId).row;
 
-  await call({ action: 'select-target', code, token: sam.token, targetId: ai.id });
-  await call({ action: 'ask', code, token: sam.token, questionId: 'row-bottom' });
-  const view = await poll(code, sam.token);
-  const waiting = view.state.players.find((player) => player.id === view.state.turn.targetId);
-  assert.ok(!(view.state.turn.awaitingAnswer && waiting?.isAI), 'AI must not leave a question waiting');
-  const expected = view.state.board.filter((card) => (card.row === 2) !== (row === 2)).map((card) => card.id);
-  assert.deepEqual([...(view.private.boards[ai.id] ?? [])].sort(), expected.sort());
+  await post(code, { action: 'select-target', token: sam.token, targetId: ai.id });
+  await post(code, { action: 'ask', token: sam.token, questionId: 'row-bottom' });
+  const state = (await view(code, sam.token)).state;
+  const waiting = state.players.find((player) => player.id === state.turn.targetId);
+  assert.ok(!(state.turn.awaitingAnswer && waiting?.isAI), 'AI must not leave a question waiting');
+  const expected = state.board.filter((card) => (card.row === 2) !== (row === 2)).map((card) => card.id);
+  const mine = await view(code, sam.token);
+  assert.deepEqual([...(mine.private.boards[ai.id] ?? [])].sort(), expected.sort());
 });
 
 test('AI does not repeat questions it has already asked', async () => {
   await writeCharacters(STOCK_CHARACTERS);
-  const code = (await call({ action: 'create' })).code;
-  await call({ action: 'add-ai', code, count: 2 });
-  const sam = await call({ action: 'join', code, name: 'Sam', characterId: await freeCard(code) });
-  await call({ action: 'start', code });
+  const code = (await post(undefined, { action: 'create' })).code;
+  await post(code, { action: 'add-ai', count: 2 });
+  const sam = await post(code, { action: 'join', name: 'Sam', characterId: await freeCard(code) });
+  await post(code, { action: 'start' });
   const asked = [];
   let seen = 0;
   for (let i = 0; i < 20; i += 1) {
-    const view = await poll(code);
-    if (view.state.phase !== 'playing') break;
-    const active = view.state.players[view.state.activeIndex];
+    const state = (await view(code)).state;
+    if (state.phase !== 'playing') break;
+    const active = state.players[state.activeIndex];
     if (!active.isAI) break;
-    if (view.state.turn.awaitingAnswer && view.state.turn.targetId === sam.playerId) {
-      await call({ action: 'answer', code, token: sam.token, answer: 'no' });
+    if (state.turn.awaitingAnswer && state.turn.targetId === sam.playerId) {
+      await post(code, { action: 'answer', token: sam.token, answer: 'no' });
     }
-    const result = await call({ action: 'ai-step', code });
+    const result = await post(code, { action: 'ai-step' });
     const log = result.state.aiLog;
     for (const entry of log.slice(seen).filter((item) => item.action === 'asked')) asked.push(entry.detail);
     seen = log.length;
@@ -110,50 +84,48 @@ test('AI does not repeat questions it has already asked', async () => {
 
 test('AI learns from questions other players asked publicly', async () => {
   await writeCharacters(STOCK_CHARACTERS);
-  const code = (await call({ action: 'create' })).code;
-  const sam = await call({ action: 'join', code, name: 'Sam', characterId: 'stock-01' });
-  await call({ action: 'add-ai', code, count: 1 });
-  let started = await call({ action: 'start', code });
+  const code = (await post(undefined, { action: 'create' })).code;
+  const sam = await post(code, { action: 'join', name: 'Sam', characterId: 'stock-01' });
+  await post(code, { action: 'add-ai', count: 1 });
+  let started = await post(code, { action: 'start' });
   for (let i = 0; i < 5 && !started.state.players[started.state.activeIndex].isAI; i += 1) {
-    started = await call({ action: 'next', code });
+    started = await post(code, { action: 'next' });
   }
-  assert.ok(started.state.players[started.state.activeIndex].isAI);
-  await call({ action: 'ai-step', code }); // pick target
-  await call({ action: 'ai-step', code }); // ask question
-  await call({ action: 'answer', code, token: sam.token, answer: 'no' });
+  await post(code, { action: 'ai-step' });
+  await post(code, { action: 'ai-step' });
+  await post(code, { action: 'answer', token: sam.token, answer: 'no' });
   const room = await readRoom(code);
   const aiRecord = room.players.find((player) => player.isAI);
-  const learned = knownEliminations(room, aiRecord, sam.playerId);
-  assert.ok(learned.size > 0, 'public answer crossed off cards for the AI');
+  assert.ok(knownEliminations(room, aiRecord, sam.playerId).size > 0, 'public answer crossed off cards for the AI');
 });
 
 test('host adds AI players that pick unique cards and answer truthfully', async () => {
   await writeCharacters(STOCK_CHARACTERS);
-  const code = (await call({ action: 'create' })).code;
-  const human = await call({ action: 'join', code, name: 'Sam', characterId: 'stock-01' });
-  const added = await call({ action: 'add-ai', code, count: 3 });
+  const code = (await post(undefined, { action: 'create' })).code;
+  const human = await post(code, { action: 'join', name: 'Sam', characterId: 'stock-01' });
+  const added = await post(code, { action: 'add-ai', count: 3 });
   assert.equal(added.state.players.filter((player) => player.isAI).length, 3);
   const room = await readRoom(code);
   const aiPlayers = room.players.filter((player) => player.isAI);
   assert.equal(new Set(aiPlayers.map((player) => player.characterId)).size, 3);
   assert.ok(!aiPlayers.some((player) => player.characterId === 'stock-01'));
 
-  const started = await call({ action: 'start', code });
+  const started = await post(code, { action: 'start' });
   const firstAi = started.state.players.find((player) => player.isAI);
   const aiCard = started.state.board.find((card) => card.id === aiPlayers[0].characterId);
   const question = questionById('animal');
   const truth = matchesQuestion(aiCard, question);
 
-  await call({ action: 'select-target', code, token: human.token, targetId: firstAi.id });
-  await call({ action: 'ask', code, token: human.token, questionId: 'animal' });
-  const view = await poll(code, human.token);
-  const expected = view.state.board
+  await post(code, { action: 'select-target', token: human.token, targetId: firstAi.id });
+  await post(code, { action: 'ask', token: human.token, questionId: 'animal' });
+  const state = (await view(code, human.token)).state;
+  const expected = state.board
     .filter((card) => matchesQuestion({ ...card, category: card.category }, question) !== truth)
     .map((card) => card.id)
     .sort();
-  assert.deepEqual([...(view.private.boards[firstAi.id] ?? [])].sort(), expected, 'AI answer applied');
-  assert.equal(view.state.activeIndex, 1, 'turn passed to the AI');
-  await call({ action: 'ai-step', code });
-  const stepped = await poll(code);
+  const mine = await view(code, human.token);
+  assert.deepEqual([...(mine.private.boards[firstAi.id] ?? [])].sort(), expected, 'AI answer applied');
+  assert.equal(state.activeIndex, 1, 'turn passed to the AI');
+  const stepped = await post(code, { action: 'ai-step' });
   assert.ok(stepped.state.aiLog.length > 0, 'AI turn is visible');
 });

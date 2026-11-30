@@ -16,12 +16,10 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import random
-import urllib.error
-import urllib.request
 
-BASE = os.environ.get("API_BASE", "http://localhost:3001")
+from game_client import ApiError, check, game_post, game_state
+
 ROOM_CODE = None
 QUESTIONS = [
     ("row-top", "top row"),
@@ -36,34 +34,15 @@ QUESTIONS = [
 ]
 
 
-class GameError(RuntimeError):
-    pass
+GameError = ApiError
 
 
 def post(action, token=None, **payload):
-    body = json.dumps({"action": action, "token": token, "code": ROOM_CODE, **payload}).encode()
-    req = urllib.request.Request(
-        f"{BASE}/api/game",
-        data=body,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=20) as response:
-            return json.loads(response.read())
-    except urllib.error.HTTPError as exc:
-        detail = json.loads(exc.read().decode()).get("error", str(exc))
-        raise GameError(f"{action}: {detail}") from exc
+    return game_post(action, ROOM_CODE, token, **payload)
 
 
 def snapshot(code, token):
-    with urllib.request.urlopen(f"{BASE}/api/game?code={code}&token={token}&since=0", timeout=20) as response:
-        return json.loads(response.read())
-
-
-def check(condition, message):
-    if not condition:
-        raise AssertionError(message)
+    return game_state(code, token)
 
 
 def answer_truthfully(state, secret_id):
@@ -187,9 +166,10 @@ def play(players_count, max_rounds=3, spread_points=False, ai_count=0):
             if state["players"][state["activeIndex"]]["id"] == me["id"] or state["phase"] != "playing":
                 break
             state = post("next")["state"]
-        if state["players"][state["activeIndex"]]["id"] == me["id"]:
-            post("select-target", token=me["token"], targetId=target["id"])
-            state = snapshot(code, me["token"])["state"]
+        if state["players"][state["activeIndex"]]["id"] != me["id"]:
+            continue
+        post("select-target", token=me["token"], targetId=target["id"])
+        state = snapshot(code, me["token"])["state"]
         remaining = [c for c in state["board"] if c["id"] not in mine["boards"].get(target["id"], [])]
         if len(remaining) != 1:
             print(f"  {active['name']} could not isolate {target['name']}: {len(remaining)} suspects left")

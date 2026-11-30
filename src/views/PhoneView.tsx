@@ -195,6 +195,7 @@ export function PhoneView({ code }: { code: string }) {
           {mine.favoriteFood && foodById(mine.favoriteFood) && (
             <> Favourite food: {foodById(mine.favoriteFood)?.emoji} {foodById(mine.favoriteFood)?.label}. </>
           )}
+          {secretCard && <> Row: {['top', 'middle', 'bottom'][secretCard.row] ?? '?'} ({secretCard.row + 1} of 3). </>}
           {mine.favoriteColor && <> Colour: {COLORS.find((color) => color.id === mine.favoriteColor)?.emoji}. </>}
           {mine.hobby && <> Hobby: {HOBBIES.find((entry) => entry.id === mine.hobby)?.emoji}.</>}
         </span>

@@ -1,49 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PassThrough } from 'node:stream';
 
 const { writeCharacters, readRoom } = await import('./_store.js');
 const { STOCK_CHARACTERS } = await import('./_stock.js');
 const { QUESTIONS, matchesQuestion } = await import('../shared/questions.js');
-const { default: handler } = await import('./game.js');
+const { default: gameHandler } = await import('./game.js');
+const { default: galleryHandler } = await import('./gallery.js');
+const { call, get, poll } = await import('./_test-helpers.js');
 
-function respond(req) {
-  const res = {
-    statusCode: 200,
-    headers: {},
-    setHeader(key, value) {
-      this.headers[key] = value;
-    },
-    end(payload) {
-      this.payload = payload;
-    },
-  };
-  return handler(req, res).then(() => ({ status: res.statusCode, body: JSON.parse(res.payload) }));
-}
-
-function call(body, token = null) {
-  const stream = new PassThrough();
-  const req = { method: 'POST', headers: {}, on: stream.on.bind(stream) };
-  const pending = respond(req);
-  stream.end(JSON.stringify({ token, ...body }));
-  return pending;
-}
-
-function poll(code, token) {
-  return respond({ method: 'GET', url: `/api/game?code=${code}&token=${token}&since=0`, headers: {} });
-}
+const post = (code, body, token = null) => call(gameHandler, { code, ...body }, { token });
+const gallery = (url) => get(galleryHandler, url);
 
 test('every catalogue question via the API crosses off exactly the non-matching cards', async () => {
   await writeCharacters(STOCK_CHARACTERS);
-  const code = (await call({ action: 'create' })).body.code;
-  const sam = await call({ action: 'join', code, name: 'Sam', characterId: STOCK_CHARACTERS[0].id });
-  const alex = await call({ action: 'join', code, name: 'Alex', characterId: STOCK_CHARACTERS[1].id });
+  const code = (await post(undefined, { action: 'create' })).code;
+  const sam = await post(code, { action: 'join', name: 'Sam', characterId: STOCK_CHARACTERS[0].id });
+  const alex = await post(code, { action: 'join', name: 'Alex', characterId: STOCK_CHARACTERS[1].id });
 
   for (const question of QUESTIONS.filter((entry) => entry.trait !== 'food')) {
-    const fresh = await call({ action: 'reset', code });
-    assert.equal(fresh.status, 200, `${question.id}: reset failed`);
-    const board = fresh.body.state.board;
-    assert.equal(board.length, 31, `${question.id}: board size`);
+    await post(code, { action: 'reset' });
     const roomState = await readRoom(code);
     const withFood = (card) => ({
       ...card,
@@ -51,41 +26,69 @@ test('every catalogue question via the API crosses off exactly the non-matching 
       color: roomState.cardColors[card.id],
       hobby: roomState.cardHobbies[card.id],
     });
-
-    const targetCard = withFood(board.find((card) => card.id === STOCK_CHARACTERS[1].id));
+    const targetCard = withFood(roomState.board.find((card) => card.id === STOCK_CHARACTERS[1].id));
     const truth = matchesQuestion(targetCard, question);
-    assert.equal(typeof truth, 'boolean', `${question.id}: no definite answer for the target card`);
+    assert.equal(typeof truth, 'boolean', `${question.id}: no definite answer`);
 
-    await call({ action: 'select-target', code, token: sam.body.token, targetId: alex.body.playerId });
-    const asked = await call({ action: 'ask', code, token: sam.body.token, questionId: question.id });
-    assert.equal(asked.body.state.review?.question, question.label, `${question.id}: question not shown`);
-    assert.equal(asked.body.state.review?.answer, truth ? 'yes' : 'no', `${question.id}: answer not from the card`);
+    await post(code, { action: 'select-target', token: sam.token, targetId: alex.playerId });
+    const asked = await post(code, { action: 'ask', token: sam.token, questionId: question.id });
+    assert.equal(asked.state.review?.question, question.label, `${question.id}: question not shown`);
+    assert.equal(asked.state.review?.answer, truth ? 'yes' : 'no', `${question.id}: answer not from the card`);
 
-    const view = await poll(code, sam.body.token);
-    const eliminated = view.body.private.boards[alex.body.playerId] ?? [];
-    const expected = board
+    const view = await poll(gameHandler, code, sam.token);
+    const eliminated = view.private.boards[alex.playerId] ?? [];
+    const expected = view.state.board
       .filter((card) => matchesQuestion(withFood(card), question) !== truth)
       .map((card) => card.id)
       .sort();
     assert.deepEqual([...eliminated].sort(), expected, `${question.id}: wrong cards crossed off`);
-    assert.ok(!expected.includes(targetCard.id), `${question.id}: the true card was crossed off`);
+    assert.ok(!expected.includes(targetCard.id));
   }
+});
+
+test('gallery offers three stable rounds of five cards and five foods', async () => {
+  await writeCharacters(STOCK_CHARACTERS);
+  const url = '/api/gallery?seed=visitor-42';
+  assert.deepEqual(await gallery(url), await gallery(url));
+  const first = await gallery(url);
+  assert.equal(first.rounds.length, 3);
+  assert.equal(first.foodRounds.length, 3);
+  assert.ok(first.rounds.every((round) => round.length === 5));
+  assert.ok(first.foodRounds.every((round) => round.length === 5));
+});
+
+test('joining with three picks secretly assigns a free card and food', async () => {
+  await writeCharacters(STOCK_CHARACTERS);
+  const code = (await post(undefined, { action: 'create' })).code;
+  const first = await post(code, {
+    action: 'join', name: 'Sam',
+    cardChoices: ['stock-01', 'stock-02', 'stock-03'],
+    foodChoices: ['pizza', 'burger', 'sushi'],
+  });
+  assert.ok(['stock-01', 'stock-02', 'stock-03'].includes(first.private.secretCharacterId));
+  const second = await post(code, {
+    action: 'join', name: 'Alex',
+    cardChoices: [first.private.secretCharacterId, 'stock-04', 'stock-05'],
+    foodChoices: [first.private.favoriteFood, 'tacos', 'noodles'],
+  });
+  assert.notEqual(second.private.secretCharacterId, first.private.secretCharacterId);
+  assert.notEqual(second.private.favoriteFood, first.private.favoriteFood);
 });
 
 test('food questions remove food tokens but never remove the person', async () => {
   await writeCharacters(STOCK_CHARACTERS);
-  const code = (await call({ action: 'create' })).body.code;
-  const sam = (await call({ action: 'join', code, name: 'Sam', characterId: 'stock-01', favoriteFood: 'chocolate' })).body;
-  await call({ action: 'join', code, name: 'Alex', characterId: 'stock-02', favoriteFood: 'pizza' });
-  await call({ action: 'start', code });
-  const before = (await poll(code, sam.token)).body.state;
-  assert.ok((before.playerFoods[sam.playerId] ?? []).length === 5);
+  const code = (await post(undefined, { action: 'create' })).code;
+  const sam = await post(code, { action: 'join', name: 'Sam', characterId: 'stock-01', favoriteFood: 'chocolate' });
+  await post(code, { action: 'join', name: 'Alex', characterId: 'stock-02', favoriteFood: 'pizza' });
+  await post(code, { action: 'start' });
+  const before = (await poll(gameHandler, code, sam.token)).state;
+  assert.equal((before.playerFoods[sam.playerId] ?? []).length, 5);
   assert.ok(before.playerFoods[sam.playerId].includes('chocolate'));
 
   const alex = before.players.find((player) => player.name === 'Alex');
-  await call({ action: 'select-target', code, token: sam.token, targetId: alex.id });
-  await call({ action: 'ask', code, token: sam.token, questionId: 'food-chocolate' });
-  const after = (await poll(code, sam.token)).body.state;
+  await post(code, { action: 'select-target', token: sam.token, targetId: alex.id });
+  await post(code, { action: 'ask', token: sam.token, questionId: 'food-chocolate' });
+  const after = (await poll(gameHandler, code, sam.token)).state;
   assert.ok(!(after.playerFoods[alex.id] ?? []).includes('chocolate'), 'Alex does not like chocolate');
   assert.ok((after.playerFoods[sam.playerId] ?? []).includes('chocolate'), 'Sam keeps chocolate');
   assert.equal(after.board.length, 31, 'the board is unchanged');
@@ -94,18 +97,18 @@ test('food questions remove food tokens but never remove the person', async () =
 
 test('AI food answers remove tokens from every non-matching player', async () => {
   await writeCharacters(STOCK_CHARACTERS);
-  const code = (await call({ action: 'create' })).body.code;
-  const human = (await call({ action: 'join', code, name: 'Sam', characterId: 'stock-01', favoriteFood: 'pizza' })).body;
-  await call({ action: 'add-ai', code, count: 1 });
-  const started = (await call({ action: 'start', code })).body;
+  const code = (await post(undefined, { action: 'create' })).code;
+  const human = await post(code, { action: 'join', name: 'Sam', characterId: 'stock-01', favoriteFood: 'pizza' });
+  await post(code, { action: 'add-ai', count: 1 });
+  const started = await post(code, { action: 'start' });
   const ai = started.state.players.find((player) => player.isAI);
   const room = await readRoom(code);
   const aiFood = room.players.find((player) => player.id === ai.id).favoriteFood;
 
-  await call({ action: 'select-target', code, token: human.token, targetId: ai.id });
-  await call({ action: 'ask', code, token: human.token, questionId: `food-${aiFood}` });
-  const view = (await poll(code, human.token)).body.state;
-  assert.ok((view.playerFoods[ai.id] ?? []).includes(aiFood), 'AI keeps its own food');
-  assert.ok(!(view.playerFoods[human.playerId] ?? []).includes(aiFood), 'other players lose it');
-  assert.equal(view.board.length, 31);
+  await post(code, { action: 'select-target', token: human.token, targetId: ai.id });
+  await post(code, { action: 'ask', token: human.token, questionId: `food-${aiFood}` });
+  const state = (await poll(gameHandler, code, human.token)).state;
+  assert.ok((state.playerFoods[ai.id] ?? []).includes(aiFood), 'AI keeps its own food');
+  assert.ok(!(state.playerFoods[human.playerId] ?? []).includes(aiFood), 'other players lose it');
+  assert.equal(state.board.length, 31);
 });

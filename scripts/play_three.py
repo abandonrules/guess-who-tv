@@ -11,11 +11,8 @@ traits. No dependencies beyond the Python standard library.
 
 from __future__ import annotations
 
-import json
-import os
-import urllib.request
+from game_client import check, game_post, game_state
 
-BASE = os.environ.get("API_BASE", "http://localhost:3001")
 ROOM_CODE = None
 FOODS = ["pizza", "burger", "sushi", "tacos", "noodles", "icecream", "donut", "cake", "salad", "apple", "grapes", "cheese", "shrimp", "popcorn", "chocolate"]
 COLORS = ["red", "blue", "green", "yellow", "purple", "orange", "black", "white"]
@@ -23,15 +20,11 @@ HOBBIES = ["reading", "music", "sports", "cooking", "gardening", "gaming", "pain
 
 
 def post(action, token=None, **payload):
-    body = json.dumps({"action": action, "token": token, "code": ROOM_CODE, **payload}).encode()
-    req = urllib.request.Request(f"{BASE}/api/game", data=body, headers={"content-type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=20) as response:
-        return json.loads(response.read())
+    return game_post(action, payload.pop("code", ROOM_CODE), token, **payload)
 
 
 def view(code, token):
-    with urllib.request.urlopen(f"{BASE}/api/game?code={code}&token={token}&since=0", timeout=20) as response:
-        return json.loads(response.read())
+    return game_state(code, token)
 
 
 def question_truth(card, target, qid):

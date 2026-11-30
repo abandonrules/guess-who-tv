@@ -91,6 +91,22 @@ captions, a big pink X for eliminated cards, a centred check-mark confirm modal,
 readout. The full redesign removed shared marks, so the X CSS remains in the stylesheet but no
 longer has a matching state. Deliberate, not an oversight.
 
+### 8. Headless playtest found the logic bugs
+
+Wrote `scripts/play_game.py` (stdlib Python, real API calls) to create several players and play
+full games. First run completed but the play-by-play showed players named after their cards
+("Bella", "Rex") and the accusation helper could read `target["characterId"]` straight from the
+public payload. Measurement: `GET /api/game` contained `characterId`, card name and card photo for
+every player — every secret was visible to everyone. Fixed: public players now carry only human
+name, score, found flag and host flag; `photoId` is null; `reveals` lists a card only after a
+correct accusation.
+
+Second run: `--spread` never reached the redeal. Two measurements: (a) `advanceTurn` skipped found
+players, so the only players who could still score were often already at one point and first-to-two
+ended the game; (b) `allSolved` counted the active player, so a found active player with no other
+unfound target sat in a deadlock. Fixed with a plain rotation for found players and an `allSolved`
+test of "no other unfound player". Subsequent runs reached `round=2` with scores carried forward.
+
 ## Dated log
 
 - 2026-11-28 — initial app: polling REST, Redis/memory adapter, derangement, TV + phone flow.
@@ -101,6 +117,7 @@ longer has a matching state. Deliberate, not an oversight.
 - 2026-11-29 — local SVG stock deck, auto-seed and healing.
 - 2026-11-29 — full redesign to per-friend boards and question-based play.
 - 2026-11-29 — repo moved under `~/code`, smoke scripts and journal committed into it.
+- 2026-11-29 — Python headless playtest; fixed public secret leak and two turn/deadlock bugs.
 
 ## Status
 
@@ -109,8 +126,9 @@ longer has a matching state. Deliberate, not an oversight.
 | Polling game API + Redis adapter | working |
 | 31-card three-row TV board | working |
 | Join picker with claimed cards | working |
-| Per-friend private boards and question flow | working (unit + API smoke) |
-| First-to-two scoring and redeal | working |
+| Per-friend private boards and question flow | working (unit + API smoke + Python playtest) |
+| First-to-two scoring and redeal | working (Python playtest reached round 2) |
+| Public secret isolation | fixed and asserted by the Python playtest |
 | Admin studio with cartoon filter and background | working |
 | Stock deck with traits and auto-heal | working |
 | Live deployment of the newest commit | pending user redeploy |

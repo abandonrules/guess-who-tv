@@ -39,6 +39,7 @@ test('a full question-and-accusation turn works over the API', async () => {
   const alex = await call({ action: 'join', code, name: 'Alex', characterId: cards[1].id });
   const started = await call({ action: 'start', code });
   assert.equal(started.body.state.board.length, 31);
+  assert.ok(!JSON.stringify(started.body.state).includes('"characterId"'), 'public state hides chosen cards');
 
   const target = started.body.state.players.find((p) => p.id === alex.body.playerId);
   await call({ action: 'select-target', code, token: sam.body.token, targetId: target.id });
@@ -56,7 +57,7 @@ test('a full question-and-accusation turn works over the API', async () => {
   assert.equal(asked.body.private.boards[target.id], undefined, 'other players never see the board');
 
   const accused = await call({
-    action: 'accuse', code, token: sam.body.token, targetId: target.id, cardId: target.characterId,
+    action: 'accuse', code, token: sam.body.token, targetId: target.id, cardId: cards[1].id,
   });
   assert.equal(accused.body.state.players.find((p) => p.id === target.id).found, true);
   assert.equal(accused.body.state.players.find((p) => p.id === sam.body.playerId).score, 1);

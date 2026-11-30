@@ -8,13 +8,13 @@ import { boardRows, cardById } from '../board';
 import { photoUrl, type BoardCard, type RoomState } from '../types';
 
 function BoardCardView({ card, state }: { card: BoardCard; state: RoomState }) {
-  const owner = state.players.find((player) => player.found && player.characterId === card.id);
+  const owner = state.reveals.find((reveal) => reveal.cardId === card.id);
   const url = photoUrl(card.photoId);
   return (
     <div className={`tv-card ${owner ? 'found' : ''} ${card.row === 0 ? 'row-top' : card.row === 1 ? 'row-middle' : 'row-bottom'}`} title={card.description}>
       <div className="tv-card-portrait">
         {url ? <img src={url} alt="" /> : <div className="tv-card-blank">{card.name.slice(0, 1).toUpperCase()}</div>}
-        {owner && <span className="card-badge found">FOUND!</span>}
+        {owner && <span className="card-badge found" title={`Found by ${owner.name}`}>FOUND!</span>}
       </div>
       <div className="tv-card-caption">
         <strong>{card.name}</strong>
@@ -55,7 +55,9 @@ export function TvView({ roomCode }: { roomCode: string }) {
   const winner = state?.players.find((player) => player.id === state.winnerId) ?? null;
   const joinUrl = `${window.location.origin}/?room=${code}`;
   const backgroundUrl = photoUrl(state?.backgroundPhotoId ?? null);
-  const allFound = state ? state.players.every((player) => player.found) : false;
+  const allFound = state
+    ? !state.players.some((player) => player.id !== active?.id && !player.found)
+    : false;
   const rows = state ? boardRows(state) : [];
 
   return (

@@ -17,3 +17,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Headless playtest
+        run: |
+          PORT=3001 node server/dev.js &
+          for i in $(seq 1 20); do curl -sf http://localhost:3001/health && break; sleep 0.25; done
+          python3 scripts/play_game.py --players 4

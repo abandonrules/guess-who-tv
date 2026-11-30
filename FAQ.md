@@ -25,7 +25,8 @@ A: No — joining is lobby-only. Start a new game to add them.
 A: The TV shows the shared 31-card lineup in three rows (7, 10, 14), whose turn it is, the current
 question and its answer, scores, and found characters. Each phone shows *your* secret character
 (you know it; others don't), the friend you're investigating, and that friend's private suspect
-board. The TV never sees anyone's eliminations or chosen character.
+board. Other players are listed by their human name with a letter avatar — never by their card
+name, photo or id. The TV never sees anyone's eliminations or chosen character.
 
 **Q: What is a turn?**
 A: Pick a friend to investigate, ask a question out loud (from the list or your own wording), and
@@ -39,7 +40,8 @@ nineteen for Jamie. The small summary strip on your phone shows each friend's co
 **Q: How do I score?**
 A: Instead of asking, choose **Accuse** and tap a card. Correct → that friend's character is
 revealed on the TV and you score a point. Wrong → your turn ends, no point. First to two points
-wins. A found player keeps taking turns as an investigator.
+wins. Players whose character has been found keep taking turns as investigators; when there is
+nobody left for the current player to investigate, the TV offers a redeal.
 
 **Q: What if everyone's character is found before someone reaches two points?**
 A: The TV shows **Deal new identities**. Characters are shuffled between players, all boards

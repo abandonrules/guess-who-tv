@@ -32,6 +32,14 @@ deliberately left out, and how to verify changes.
   private (`youName`).
 - `accuse` reveals, scores a point on a correct answer, and ends the turn either way. First to two
   points ends the game; if all are found first, `redeal` shuffles identities and carries scores.
+- Found players **keep taking turns**; turn order is a plain rotation. When nobody remains for the
+  active player to investigate, the game waits for `redeal` rather than ending on a low score.
+- **Bugs found by `scripts/play_game.py`:** the first public payload included each player's
+  `characterId`, card name and card photo — which exposed every secret. Fixed by publishing only
+  human names + letter avatars, with a `reveals` list populated only after correct accusations.
+  The first `advanceTurn` skipped found players, making the redeal path unreachable; the first
+  `allSolved` also counted the active player, causing a deadlock when a *found* player was active
+  and everyone else had been found. Both are fixed and covered by tests.
 - Shared questions live in `shared/questions.js` (plain JS with trait matching) and are imported by
   both the Node functions and the Vite client; `shared/questions.d.ts` gives TS the types.
 - The stock manifest carries `category` and `traits` (glasses/hat/beard) so listed questions can

@@ -225,17 +225,17 @@ export function eliminate(room, player, targetId, cardId, keep) {
   if (keep && index !== -1) board.splice(index, 1);
 }
 
+function allSolved(room) {
+  // No valid target for the active player: everyone else has been found.
+  const activeId = room.players[room.activeIndex]?.id;
+  return !room.players.some((player) => player.id !== activeId && !player.found);
+}
+
 function advanceTurn(room) {
-  const count = room.players.length;
-  for (let step = 1; step <= count; step += 1) {
-    const index = (room.activeIndex + step) % count;
-    if (!room.players[index].found) {
-      room.activeIndex = index;
-      room.turn = emptyTurn();
-      return;
-    }
-  }
-  finish(room);
+  if (allSolved(room)) return;
+  // Found characters stay at the table as investigators, so the turn simply rotates.
+  room.activeIndex = (room.activeIndex + 1) % room.players.length;
+  room.turn = emptyTurn();
 }
 
 function finish(room) {
@@ -261,7 +261,7 @@ export function accuse(room, player, targetId, cardId) {
   room.turn = emptyTurn();
 
   if (player.score >= WIN_SCORE) return finish(room);
-  if (room.players.every((p) => p.found)) return; // caller will redeal
+  if (allSolved(room)) return; // caller will redeal; nobody left to investigate
   return advanceTurn(room);
 }
 
@@ -281,15 +281,19 @@ export function publicState(room) {
     board: room.board.map((card) => ({ ...card, traits: { ...card.traits } })),
     foundIds: [...room.foundIds],
     turn: { ...room.turn },
+    // Only the human name is public. A player's card (id, photo, character name)
+    // stays hidden until a correct accusation puts it in `reveals`.
     players: room.players.map((p) => ({
       id: p.id,
-      name: p.name,
-      photoId: p.photoId,
-      characterId: p.characterId,
+      name: p.humanName ?? p.name,
+      photoId: null,
       score: p.score,
       found: p.found,
       isHost: room.hostId === p.id,
     })),
+    reveals: room.players
+      .filter((p) => p.found)
+      .map((p) => ({ playerId: p.id, name: p.humanName ?? p.name, cardId: p.characterId })),
   };
 }
 

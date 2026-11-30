@@ -51,6 +51,8 @@ test('public state never exposes private boards or per-player secrets', () => {
   const json = JSON.stringify(publicState(room));
   assert.ok(!json.includes('"boards"'), 'no boards in public state');
   assert.ok(!json.includes('"humanName"'), 'human names stay private to their own device');
+  assert.ok(!json.includes('"characterId"'), 'chosen cards are never public');
+  assert.ok(publicState(room).players.every((player) => player.photoId === null), 'card photos are never attached to a player');
   assert.equal(privateState(players[0]).boards[players[1].id][0], 'c10');
   assert.equal(privateState(players[1]).boards[players[1].id], undefined);
 });
@@ -97,7 +99,7 @@ test('a correct accusation reveals, scores a point and passes the turn', () => {
   assert.equal(players[1].found, true);
   assert.equal(players[0].score, 1);
   assert.ok(room.foundIds.includes(players[1].id));
-  assert.equal(room.activeIndex, 2, 'the found player is skipped');
+  assert.equal(room.activeIndex, 1, 'the turn rotates; found players still investigate');
 });
 
 test('a wrong accusation spends the turn without scoring', () => {
@@ -108,6 +110,29 @@ test('a wrong accusation spends the turn without scoring', () => {
   assert.equal(players[2].found, false);
   assert.equal(room.turn.targetId, null);
   assert.equal(room.activeIndex, 1);
+});
+
+test('public reveals appear only after a correct accusation', () => {
+  const { room, players } = setup(3);
+  assert.deepEqual(publicState(room).reveals, []);
+  selectTarget(room, players[0], players[1].id);
+  accuse(room, players[0], players[1].id, players[1].characterId);
+  assert.deepEqual(publicState(room).reveals, [
+    { playerId: players[1].id, name: 'Human 1', cardId: players[1].characterId },
+  ]);
+});
+
+test('when only the active player remains unfound the game waits for a redeal', () => {
+  const { room, players } = setup(3);
+  room.activeIndex = 2;
+  selectTarget(room, players[2], players[1].id);
+  accuse(room, players[2], players[1].id, players[1].characterId);
+  assert.equal(room.activeIndex, 0, 'turn passed to the remaining unfound player');
+  selectTarget(room, players[0], players[2].id);
+  accuse(room, players[0], players[2].id, players[2].characterId);
+  assert.equal(room.phase, 'playing', 'nobody at two points yet');
+  assert.equal(room.activeIndex, 0, 'no dead-end advance into an unsolvable turn');
+  assert.equal(room.turn.targetId, null);
 });
 
 test('first to two points wins', () => {
@@ -143,9 +168,10 @@ test('tokens still identify players for reconnects', () => {
   assert.equal(findPlayerByToken(room, 'bad-token'), null);
 });
 
-test('next turn skips found players', () => {
+test('next turn rotates even when the next player has been found', () => {
   const { room, players } = setup(3);
   players[1].found = true;
   nextTurn(room);
-  assert.equal(room.activeIndex, 2);
+  assert.equal(room.activeIndex, 1);
+  assert.equal(players[1].found, true, 'found player remains an investigator');
 });

@@ -44,6 +44,7 @@ export interface RoomState {
   backgroundPhotoId: string | null;
   board: BoardCard[];
   foundIds: string[];
+  reveals: { playerId: string; name: string; cardId: string }[];
   turn: TurnState;
   players: PlayerState[];
 }

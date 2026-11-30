@@ -1,6 +1,8 @@
 # Scripts
 
 - `generate-stock.mjs` — regenerates the 31 SVG cards and `api/_stock.js`. Run with `npm run stock`.
+- `play_game.py` — headless full-game playtest using only the public API and stdlib Python.
+  Run `python3 scripts/play_game.py --players 5`; add `--spread` to exercise the redeal path.
 - `smoke-basic.mjs` — create/join/start and check public vs private state.
 - `smoke-redesign.mjs` — full question → answer → auto-cross-off → accusation flow.
 - `smoke-admin.mjs` — admin auth, asset upload, character save, background, decoy guess (old-API snapshot, kept for reference).

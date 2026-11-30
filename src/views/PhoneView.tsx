@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { foodById } from '../../shared/foods.js';
 import { useGame } from '../useGame';
@@ -16,6 +16,7 @@ export function PhoneView({ code }: { code: string }) {
   const [roundIndex, setRoundIndex] = useState(0);
   const [cardPicks, setCardPicks] = useState<(string | null)[]>([null, null, null]);
   const [foodPicks, setFoodPicks] = useState<(string | null)[]>([null, null, null]);
+  const autoJoined = useRef(false);
   const [pickSeed] = useState(() => {
     const key = `gw:pick:${code}`;
     let seed = sessionStorage.getItem(key);
@@ -67,6 +68,15 @@ export function PhoneView({ code }: { code: string }) {
     }
   };
 
+  useEffect(() => {
+    if (token || autoJoined.current || joining) return;
+    if (!name.trim()) return;
+    if (!cardPicks.every(Boolean) || !foodPicks.every(Boolean)) return;
+    autoJoined.current = true;
+    void join();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, joining, name, cardPicks, foodPicks]);
+
   const shell = (children: ReactNode) => (
     <main className="phone-screen">
       {!online && <div className="banner banner-warn">Connection lost — retrying…</div>}
@@ -88,7 +98,11 @@ export function PhoneView({ code }: { code: string }) {
           <p className="muted">Loading choices…</p>
         ) : (
           <>
-            <p className="field-label">Screen {roundIndex + 1} of 3 · choose a character</p>
+            <p className="invite-status">
+          {cardPicks.filter(Boolean).length}/3 characters and {foodPicks.filter(Boolean).length}/3 foods chosen
+          {cardPicks.filter(Boolean).length === 3 && foodPicks.filter(Boolean).length === 3 ? ' — joining…' : ''}
+        </p>
+        <p className="field-label">Screen {roundIndex + 1} of 3 · choose a character and a food</p>
             <div className="photo-picker">
               {(gallery.rounds[roundIndex] ?? []).map((character) => {
                 const url = photoUrl(character.photoId);

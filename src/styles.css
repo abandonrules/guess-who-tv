@@ -312,6 +312,8 @@ html[data-view="phone"] body { background: radial-gradient(700px 500px at 50% 0%
 .phone-card { position: relative; background: var(--panel); border: 2px solid var(--line); border-radius: 12px; padding: 6px; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .phone-card .card-image { width: 100%; aspect-ratio: 1; border-radius: 8px; }
 .phone-card span { font-size: .62rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phone-card.mine { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255,204,77,.25); opacity: 1; filter: none; }
+.you-tag { position: absolute; top: 4px; right: 4px; font-size: .52rem; font-weight: 900; background: var(--accent); color: #1a1204; border-radius: 4px; padding: 1px 4px; }
 .phone-card.out { opacity: .32; filter: grayscale(.9); border-color: #5a2540; }
 .phone-card.out::after { content: ""; position: absolute; inset: 6px 6px 26px; pointer-events: none; border-radius: 8px; background: linear-gradient(45deg, transparent 42%, #ff2f7d 42%, #ff2f7d 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, #ff2f7d 42%, #ff2f7d 58%, transparent 58%); }
 .guess-ready { display: flex; flex-direction: column; align-items: center; gap: 12px; background: rgba(255,204,77,.1); border: 1px solid rgba(255,204,77,.35); border-radius: 16px; padding: 16px; text-align: center; }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { QUESTIONS, matchesQuestion } from '../../shared/questions.js';
-import { FOODS } from '../../shared/foods.js';
+import { FOODS, foodById } from '../../shared/foods.js';
 import { Avatar } from '../components/Avatar';
 import { photoUrl, type BoardCard, type GameResponse, type PlayerState, type PrivateState, type RoomState } from '../types';
 
@@ -40,11 +40,13 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
 
   const eliminated = target ? mine.boards[target.id] ?? [] : [];
   const remaining = state.board.filter((card) => !eliminated.includes(card.id));
+  const foodOptions = target ? state.playerFoods[target.id] ?? [] : [];
+  useEffect(() => {
+    if (foodOptions.length && !foodOptions.includes(blankFood)) setBlankFood(foodOptions[0]);
+  }, [foodOptions, blankFood]);
   const usefulQuestions = QUESTIONS.filter((question) => {
     if (question.trait === 'food') {
-      const badges = state.foodBadges[target?.id ?? ''] ?? [];
-      if (badges.some((badge) => badge.yes)) return false; // already found their food
-      return !badges.some((badge) => !badge.yes && badge.food === question.value); // ruled out
+      return foodOptions.includes(String(question.value)); // only foods still on their board
     }
     if (['color', 'hobby'].includes(question.trait)) return true; // secret attributes; server knows
     const answers = remaining.map((card) => matchesQuestion(card, question));
@@ -140,7 +142,9 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
             </select>
             {blankKind === 'food' ? (
               <select className="text-input" value={blankFood} onChange={(event) => setBlankFood(event.target.value)}>
-                {FOODS.map((food) => <option key={food.id} value={food.id}>{food.emoji} {food.label}</option>)}
+                {(foodOptions.length ? foodOptions : FOODS.map((food) => food.id)).map((id) => (
+                  <option key={id} value={id}>{foodById(id)?.emoji} {foodById(id)?.label ?? id}</option>
+                ))}
               </select>
             ) : (
               <select className="text-input" value={blankRow} onChange={(event) => setBlankRow(event.target.value)}>
@@ -167,15 +171,18 @@ export function Investigate({ state, mine, me, isActive, post }: Props) {
           <div className="phone-board">
             {state.board.map((card) => {
               const out = eliminated.includes(card.id);
+              const isYou = card.id === mine.secretCharacterId;
               return (
                 <button
                   key={card.id}
-                  className={`phone-card ${out ? 'out' : ''} ${card.row === 0 ? 'row-top' : card.row === 1 ? 'row-middle' : 'row-bottom'}`}
-                  title={`${card.name} — ${card.description}`}
+                  className={`phone-card ${out ? 'out' : ''} ${isYou ? 'mine' : ''} ${card.row === 0 ? 'row-top' : card.row === 1 ? 'row-middle' : 'row-bottom'}`}
+                  title={isYou ? 'Your own card' : `${card.name} — ${card.description}`}
+                  disabled={isYou}
                   onClick={() => void ruleOut(card, out)}
                 >
                   <CardImage card={card} size={52} />
                   <span>{card.name}</span>
+                  {isYou && <span className="you-tag">YOU</span>}
                 </button>
               );
             })}

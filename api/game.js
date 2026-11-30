@@ -1,7 +1,8 @@
 import { sendJson, readBody } from './_http.js';
 import { QUESTIONS, matchesQuestion } from '../shared/questions.js';
 import { FOODS } from '../shared/foods.js';
-import { runAI } from './_ai.js';
+import { COLORS, HOBBIES } from '../shared/extras.js';
+import { stepAI } from './_ai.js';
 import { readRoom, writeRoom, readCharacters, readSettings } from './_store.js';
 import {
   GameError,
@@ -129,7 +130,9 @@ export default async function handler(req, res) {
         const pool = free.length ? free : FOODS.filter((food) => !takenFoods.has(food.id)).map((food) => food.id);
         if (pool.length) favoriteFood = pool[Math.floor(Math.random() * pool.length)];
       }
-      const joined = addPlayer(room, displayName, photoId, characterId, humanName, characterDescription, traits, category, favoriteFood);
+      const favoriteColor = COLORS.some((color) => color.id === body.favoriteColor) ? body.favoriteColor : null;
+      const hobby = HOBBIES.some((entry) => entry.id === body.hobby) ? body.hobby : null;
+      const joined = addPlayer(room, displayName, photoId, characterId, humanName, characterDescription, traits, category, favoriteFood, favoriteColor, hobby);
       room.version += 1;
       await writeRoom(room);
       return sendJson(res, 200, { ...response(room, joined), token: joined.token, playerId: joined.id });
@@ -148,9 +151,11 @@ export default async function handler(req, res) {
         const humanName = `AI ${room.players.filter((entry) => entry.isAI).length + 1}`;
         const usedFoods = new Set(room.players.map((entry) => entry.favoriteFood).filter(Boolean));
         const food = FOODS.find((entry) => !usedFoods.has(entry.id))?.id ?? null;
+        const color = COLORS[Math.floor(Math.random() * COLORS.length)].id;
+        const hobby = HOBBIES[Math.floor(Math.random() * HOBBIES.length)].id;
         const joined = addPlayer(
           room, card.name, card.photoId, card.id, humanName, card.description,
-          card.traits ?? null, card.category ?? null, food,
+          card.traits ?? null, card.category ?? null, food, color, hobby,
         );
         joined.isAI = true;
       }
@@ -181,13 +186,25 @@ export default async function handler(req, res) {
         const question = QUESTIONS.find((entry) => entry.id === room.turn.questionId);
         const card = room.board.find((entry) => entry.id === target.characterId);
         if (question && card) {
-          const truth = matchesQuestion({ ...card, food: room.cardFoods[card.id] }, question);
+          const truth = matchesQuestion(
+            { ...card, food: room.cardFoods[card.id], color: room.cardColors[card.id], hobby: room.cardHobbies[card.id] },
+            question,
+          );
           answerQuestion(room, target, truth ? 'yes' : 'no');
         }
+      }
+      if (target?.isAI && room.turn.awaitingAnswer) {
+        answerQuestion(room, target, 'no'); // never leave an AI question hanging
       }
     } else if (action === 'answer') {
       if (!player) throw new GameError('Join the room first.');
       answerQuestion(room, player, String(body.answer ?? ''));
+    } else if (action === 'ai-step') {
+      const entry = stepAI(room);
+      if (entry) {
+        room.aiLog.push(entry);
+        if (room.aiLog.length > 40) room.aiLog.shift();
+      }
     } else if (action === 'apply-question') {
       if (!player) throw new GameError('Join the room first.');
       applyQuestion(room, player, String(body.targetId ?? ''));
@@ -203,11 +220,6 @@ export default async function handler(req, res) {
       throw new GameError('Unknown action.');
     }
 
-    try {
-      runAI(room);
-    } catch (error) {
-      console.error('AI turn failed:', error);
-    }
     room.version += 1;
     await writeRoom(room);
     return sendJson(res, 200, response(room, player));

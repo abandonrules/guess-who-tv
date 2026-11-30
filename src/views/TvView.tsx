@@ -16,7 +16,7 @@ function BoardCardView({ card, state, remaining }: { card: BoardCard; state: Roo
     <div className={`tv-card ${owner ? 'found' : ''} ${ruledOut ? 'ruled-out' : ''} ${card.row === 0 ? 'row-top' : card.row === 1 ? 'row-middle' : 'row-bottom'}`} title={card.description}>
       <div className="tv-card-portrait">
         {url ? <img src={url} alt="" /> : <div className="tv-card-blank">{card.name.slice(0, 1).toUpperCase()}</div>}
-        {owner && <span className="card-badge found" title={`Found by ${owner.name}`}>FOUND!</span>}
+        {owner && <span className="card-badge found" title={`Found by ${owner.name}`}>FOUND!{owner.foundBy ? ` · ${state.players.find((p) => p.id === owner.foundBy)?.name ?? ''}` : ''}</span>}
       </div>
       <div className="tv-card-caption">
         <strong>{card.name}</strong>
@@ -30,6 +30,15 @@ export function TvView({ roomCode }: { roomCode: string }) {
   const [code, setCode] = useState(roomCode);
   const creating = useRef(false);
   const { state, error, post } = useGame(code, null);
+  const aiActive = Boolean(state?.phase === 'playing' && state.players[state.activeIndex]?.isAI);
+
+  useEffect(() => {
+    if (!aiActive || !code) return;
+    const timer = window.setTimeout(() => {
+      void post('ai-step').catch(() => undefined);
+    }, 1400);
+    return () => window.clearTimeout(timer);
+  }, [aiActive, code, state, post]);
 
   useEffect(() => {
     if (code || creating.current) return;
@@ -126,10 +135,20 @@ export function TvView({ roomCode }: { roomCode: string }) {
           ) : (
             <>
               <section className="score-strip" aria-label="Scores">
-                {state.players.map((player) => (
+                {state.players.map((player) => {
+                  const reveal = state.reveals.find((entry) => entry.playerId === player.id);
+                  const revealedCard = reveal ? state.board.find((card) => card.id === reveal.cardId) : null;
+                  const finder = reveal?.foundBy ? state.players.find((entry) => entry.id === reveal.foundBy) : null;
+                  const cardUrl = photoUrl(revealedCard?.photoId ?? null);
+                  return (
                   <div className={`score-chip ${player.id === active?.id ? 'active' : ''} ${player.found ? 'solved' : ''}`} key={player.id}>
-                    <Avatar player={player} size={34} />
+                    {cardUrl ? (
+                      <img className="avatar found-avatar" style={{ width: 34, height: 34 }} src={cardUrl} alt="" />
+                    ) : (
+                      <Avatar player={player} size={34} />
+                    )}
                     <span className="score-name">{player.name}</span>
+                    {finder && <span className="found-by">found by {finder.name}</span>}
                     {player.isAI && <span className="ai-tag">AI</span>}
                     {(state.foodBadges[player.id] ?? []).map((badge) => (
                       <span key={badge.food} className={`food-badge ${badge.yes ? 'yes' : 'no'}`}>
@@ -140,7 +159,8 @@ export function TvView({ roomCode }: { roomCode: string }) {
                     ))}
                     <span className="score-count">{player.score} pts{player.found ? ' · found' : ''}</span>
                   </div>
-                ))}
+                  );
+                })}
               </section>
 
               <section className="tv-board">
@@ -173,6 +193,16 @@ export function TvView({ roomCode }: { roomCode: string }) {
                       {state.board
                         .filter((card) => state.publicBoard.remaining.includes(card.id))
                         .map((card) => <span key={card.id}>{card.name}</span>)}
+                    </div>
+                  </div>
+                )}
+                {state.aiLog.length > 0 && (
+                  <div className="ai-log">
+                    <strong>AI turns</strong>
+                    <div>
+                      {state.aiLog.slice(-5).map((entry, index) => (
+                        <span key={index}>{entry.actor} {entry.action} {entry.detail}</span>
+                      ))}
                     </div>
                   </div>
                 )}

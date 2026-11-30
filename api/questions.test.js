@@ -44,8 +44,13 @@ test('every catalogue question via the API crosses off exactly the non-matching 
     assert.equal(fresh.status, 200, `${question.id}: reset failed`);
     const board = fresh.body.state.board;
     assert.equal(board.length, 31, `${question.id}: board size`);
-    const foods = (await readRoom(code)).cardFoods;
-    const withFood = (card) => ({ ...card, food: foods[card.id] });
+    const roomState = await readRoom(code);
+    const withFood = (card) => ({
+      ...card,
+      food: roomState.cardFoods[card.id],
+      color: roomState.cardColors[card.id],
+      hobby: roomState.cardHobbies[card.id],
+    });
 
     const targetCard = withFood(board.find((card) => card.id === STOCK_CHARACTERS[1].id));
     const truth = matchesQuestion(targetCard, question);

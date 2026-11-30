@@ -45,11 +45,14 @@ export interface RoomState {
   backgroundPhotoId: string | null;
   board: BoardCard[];
   foundIds: string[];
-  reveals: { playerId: string; name: string; cardId: string }[];
+  reveals: { playerId: string; name: string; cardId: string; foundBy: string | null }[];
   turn: TurnState;
   review: { askerId: string; targetId: string; question: string | null; questionId: string | null; answer: 'yes' | 'no' } | null;
   publicBoard: { ownerId: string | null; targetId: string | null; remaining: string[] };
   foodBadges: Record<string, { food: string; yes: boolean }[]>;
+  questionLog: { askerId: string; targetId: string; question: string | null; answer: 'yes' | 'no'; round: number }[];
+  aiLog: { actor: string; action: string; detail: string; round: number }[];
+  guessLog: { askerId: string; targetId: string; cardId: string; correct: boolean; round: number }[];
   players: PlayerState[];
 }
 
@@ -57,6 +60,8 @@ export interface PrivateState {
   playerId: string;
   youName: string;
   favoriteFood: string | null;
+  favoriteColor: string | null;
+  hobby: string | null;
   secretCharacterId: string | null;
   boards: Record<string, string[]>;
 }

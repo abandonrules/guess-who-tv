@@ -148,6 +148,18 @@ Rendered a contact sheet with `rsvg-convert` + `montage` to confirm all 31 faces
 Art is ConcernedApe's IP — documented as private-use only. The separate `r33yl/guess-who-generator`
 repo (Apache-2.0) was shared as a possible richer admin editor; not yet ported.
 
+### 13. Visible AI turns, history, colour/hobby and public guesses
+
+AI turns now advance one action per `ai-step` call, driven by the TV after a 1.4 s delay, with a
+short `aiLog` shown on the TV. The phone gained a History tab (questions asked/received plus the
+public guess log). Favourite colour and hobby were added alongside food as hidden card attributes
+with their own question tabs; join selects them on the final screen. Accusations are recorded in a
+public `guessLog`, and a found player's TV chip shows their card image plus "found by X".
+
+`scripts/play_three.py` controls three human players through the API, makes and logs public
+guesses at any time, and still asks food/colour/hobby/person questions. A run completed with three
+public guesses and 21 public answers.
+
 ## Dated log
 
 - 2026-11-28 — initial app: polling REST, Redis/memory adapter, derangement, TV + phone flow.

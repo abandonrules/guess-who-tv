@@ -125,7 +125,7 @@ test('public reveals appear only after a correct accusation', () => {
   selectTarget(room, players[0], players[1].id);
   accuse(room, players[0], players[1].id, players[1].characterId);
   assert.deepEqual(publicState(room).reveals, [
-    { playerId: players[1].id, name: 'Human 1', cardId: players[1].characterId },
+    { playerId: players[1].id, name: 'Human 1', cardId: players[1].characterId, foundBy: players[0].id },
   ]);
 });
 

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { questionById, matchesQuestion } from '../shared/questions.js';
 import { FOODS } from '../shared/foods.js';
+import { COLORS, HOBBIES } from '../shared/extras.js';
 
 export class GameError extends Error {
   constructor(message) {
@@ -60,7 +61,12 @@ export function createRoom(code = newCode(), backgroundPhotoId = null) {
     foundIds: [],
     turn: emptyTurn(),
     review: null,
+    questionLog: [],
+    aiLog: [],
+    guessLog: [],
     cardFoods: {},
+    cardColors: {},
+    cardHobbies: {},
     foodBadges: {},
     backgroundPhotoId,
     createdAt: Date.now(),
@@ -71,7 +77,7 @@ function emptyTurn() {
   return { targetId: null, question: null, questionId: null, custom: false, awaitingAnswer: false, answer: null };
 }
 
-export function addPlayer(room, name, photoId, characterId = null, humanName = null, characterDescription = null, traits = null, category = null, favoriteFood = null) {
+export function addPlayer(room, name, photoId, characterId = null, humanName = null, characterDescription = null, traits = null, category = null, favoriteFood = null, favoriteColor = null, hobby = null) {
   if (room.phase !== 'lobby') throw new GameError('This game has already started.');
   const cleanName = String(name ?? '').trim().slice(0, 40);
   if (!cleanName) throw new GameError('Please enter your name.');
@@ -89,8 +95,11 @@ export function addPlayer(room, name, photoId, characterId = null, humanName = n
     score: 0,
     boards: {},
     found: false,
+    foundBy: null,
     isAI: false,
     favoriteFood,
+    favoriteColor,
+    hobby,
   };
   room.players.push(player);
   if (!room.hostId) room.hostId = player.id;
@@ -156,6 +165,12 @@ export function startRound(room, { isReset = false, redeal = false, characters =
       room.cardFoods[player.characterId] = player.favoriteFood;
     }
   }
+  room.cardColors = Object.fromEntries(room.board.map((card, index) => [card.id, COLORS[index % COLORS.length].id]));
+  room.cardHobbies = Object.fromEntries(room.board.map((card, index) => [card.id, HOBBIES[index % HOBBIES.length].id]));
+  for (const player of room.players) {
+    if (player.favoriteColor && room.cardColors[player.characterId]) room.cardColors[player.characterId] = player.favoriteColor;
+    if (player.hobby && room.cardHobbies[player.characterId]) room.cardHobbies[player.characterId] = player.hobby;
+  }
   room.foodBadges = {};
   room.phase = 'playing';
   room.winnerId = null;
@@ -163,10 +178,14 @@ export function startRound(room, { isReset = false, redeal = false, characters =
   room.foundIds = [];
   room.turn = emptyTurn();
   room.review = null;
+  room.questionLog = [];
+  room.aiLog = [];
+  room.guessLog = [];
   for (const player of room.players) {
     player.score = isReset && !redeal ? 0 : player.score;
     player.boards = {};
     player.found = false;
+    player.foundBy = null;
   }
 }
 
@@ -217,7 +236,10 @@ function applyCatalogueAnswer(room, asker, targetId, questionId, answer) {
   const board = asker.boards[targetId] ?? (asker.boards[targetId] = []);
   const answerYes = answer === 'yes';
   for (const card of room.board) {
-    const matches = matchesQuestion({ ...card, food: room.cardFoods[card.id] }, question);
+    const matches = matchesQuestion(
+      { ...card, food: room.cardFoods[card.id], color: room.cardColors[card.id], hobby: room.cardHobbies[card.id] },
+      question,
+    );
     // Every catalogue question has a definite answer for every card in the deck.
     if (matches !== null && matches !== answerYes && !board.includes(card.id)) board.push(card.id);
   }
@@ -247,6 +269,14 @@ export function answerQuestion(room, player, answer) {
       else badges.push({ food: question.food, yes: answer === 'yes' });
     }
   }
+  room.questionLog.push({
+    askerId: asker.id,
+    targetId: review.targetId,
+    question: review.question,
+    answer,
+    round: room.round,
+  });
+  if (room.questionLog.length > 100) room.questionLog.shift();
   // Asking a question spends the turn; the asker keeps the private review deck.
   advanceTurn(room);
   room.review = review;
@@ -314,9 +344,12 @@ export function accuse(room, player, targetId, cardId) {
   const correct = cardId === target.characterId;
   if (correct) {
     target.found = true;
+    target.foundBy = player.id;
     if (!room.foundIds.includes(target.id)) room.foundIds.push(target.id);
     player.score += 1;
   }
+  room.guessLog.push({ askerId: player.id, targetId: target.id, cardId, correct, round: room.round });
+  if (room.guessLog.length > 60) room.guessLog.shift();
   room.turn = emptyTurn();
 
   if (player.score >= WIN_SCORE) return finish(room);
@@ -336,23 +369,33 @@ export function migrateRoom(room) {
   room.foundIds ??= [];
   room.turn ??= { targetId: null, question: null, questionId: null, custom: false, awaitingAnswer: false, answer: null };
   room.review ??= null;
+  room.questionLog ??= [];
+  room.aiLog ??= [];
+  room.guessLog ??= [];
   room.cardFoods ??= {};
+  room.cardColors ??= {};
+  room.cardHobbies ??= {};
   room.foodBadges ??= {};
-  // Older rooms have no food map. Rebuild it so food questions still know every answer.
+  // Older rooms have no attribute maps. Rebuild them so questions still know every answer.
   room.board.forEach((card, index) => {
     if (!room.cardFoods[card.id]) room.cardFoods[card.id] = FOODS[index % FOODS.length].id;
+    if (!room.cardColors[card.id]) room.cardColors[card.id] = COLORS[index % COLORS.length].id;
+    if (!room.cardHobbies[card.id]) room.cardHobbies[card.id] = HOBBIES[index % HOBBIES.length].id;
   });
   for (const player of room.players) {
-    if (player.favoriteFood && room.cardFoods[player.characterId]) {
-      room.cardFoods[player.characterId] = player.favoriteFood;
-    }
+    if (player.favoriteFood && room.cardFoods[player.characterId]) room.cardFoods[player.characterId] = player.favoriteFood;
+    if (player.favoriteColor && room.cardColors[player.characterId]) room.cardColors[player.characterId] = player.favoriteColor;
+    if (player.hobby && room.cardHobbies[player.characterId]) room.cardHobbies[player.characterId] = player.hobby;
   }
   room.players ??= [];
   for (const player of room.players) {
     player.boards ??= {};
     player.found ??= false;
+    player.foundBy ??= null;
     player.isAI ??= false;
     player.favoriteFood ??= null;
+    player.favoriteColor ??= null;
+    player.hobby ??= null;
     player.characterId ??= null;
     player.humanName ??= player.name;
     player.score ??= 0;
@@ -382,6 +425,9 @@ export function publicState(room) {
     foundIds: [...room.foundIds],
     turn: { ...room.turn },
     review: room.review ? { ...room.review } : null,
+    questionLog: room.questionLog.map((entry) => ({ ...entry })),
+    aiLog: room.aiLog.map((entry) => ({ ...entry })),
+    guessLog: room.guessLog.map((entry) => ({ ...entry })),
     foodBadges: Object.fromEntries(
       Object.entries(room.foodBadges ?? {}).map(([id, badges]) => [id, badges.map((badge) => ({ ...badge }))]),
     ),
@@ -403,7 +449,12 @@ export function publicState(room) {
     })),
     reveals: room.players
       .filter((p) => p.found)
-      .map((p) => ({ playerId: p.id, name: p.humanName ?? p.name, cardId: p.characterId })),
+      .map((p) => ({
+        playerId: p.id,
+        name: p.humanName ?? p.name,
+        cardId: p.characterId,
+        foundBy: p.foundBy,
+      })),
   };
 }
 
@@ -413,6 +464,8 @@ export function privateState(player) {
     playerId: player.id,
     youName: player.humanName ?? player.name,
     favoriteFood: player.favoriteFood ?? null,
+    favoriteColor: player.favoriteColor ?? null,
+    hobby: player.hobby ?? null,
     secretCharacterId: player.characterId,
     boards: Object.fromEntries(Object.entries(player.boards ?? {}).map(([id, list]) => [id, [...list]])),
   };

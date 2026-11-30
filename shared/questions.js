@@ -1,5 +1,6 @@
 // Shared question catalogue. Cards carry category + traits from the stock manifest.
 import { FOOD_QUESTIONS } from './foods.js';
+import { EXTRA_QUESTIONS } from './extras.js';
 
 const PERSON_QUESTIONS = [
   { id: 'row-top', label: 'Are they in the top row?', trait: 'row', value: 0 },
@@ -13,7 +14,7 @@ const PERSON_QUESTIONS = [
   { id: 'object', label: 'Is it a household object?', trait: 'category', value: 'object' },
 ];
 
-export const QUESTIONS = [...PERSON_QUESTIONS, ...FOOD_QUESTIONS];
+export const QUESTIONS = [...PERSON_QUESTIONS, ...FOOD_QUESTIONS, ...EXTRA_QUESTIONS];
 
 export function questionById(id) {
   return QUESTIONS.find((question) => question.id === id) ?? null;
@@ -28,6 +29,10 @@ export function matchesQuestion(card, question) {
         ? card.category
         : question.trait === 'food'
           ? card.food
-          : card.traits?.[question.trait];
+          : question.trait === 'color'
+            ? card.color
+            : question.trait === 'hobby'
+              ? card.hobby
+              : card.traits?.[question.trait];
   return actual === question.value;
 }

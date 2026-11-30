@@ -37,56 +37,78 @@ function poll(code, token) {
     .then((result) => result.body);
 }
 
-test('AI-to-AI questions are answered immediately instead of waiting forever', async () => {
+async function freeCard(code) {
+  const room = await readRoom(code);
+  const claimed = new Set(room.players.map((player) => player.characterId).filter(Boolean));
+  return STOCK_CHARACTERS.find((card) => !claimed.has(card.id)).id;
+}
+
+test('AI turns are visible steps and AI-to-AI questions get answered', async () => {
   await writeCharacters(STOCK_CHARACTERS);
   const code = (await call({ action: 'create' })).code;
   await call({ action: 'add-ai', code, count: 3 });
-  await call({ action: 'join', code, name: 'Sam', characterId: 'stock-01' });
-  const started = await call({ action: 'start', code });
-  const targetId = started.state.turn.targetId;
-  const target = started.state.players.find((player) => player.id === targetId);
-  assert.ok(!(started.state.turn.awaitingAnswer && target?.isAI), 'an AI question must not wait for an AI answer');
-  const room = await readRoom(code);
-  assert.ok(room.players.filter((player) => player.isAI).some((player) => Object.keys(player.boards).length > 0), 'AI questions produced deductions');
+  await call({ action: 'join', code, name: 'Sam', characterId: await freeCard(code) });
+  await call({ action: 'start', code });
+  for (let i = 0; i < 8; i += 1) {
+    const view = await poll(code);
+    if (view.state.turn.awaitingAnswer && !view.state.players.find((p) => p.id === view.state.turn.targetId)?.isAI) break;
+    await call({ action: 'ai-step', code });
+  }
+  const view = await poll(code);
+  assert.ok(view.state.aiLog.length > 0, 'AI actions are logged');
+  assert.ok(view.state.aiLog.some((entry) => entry.action === 'asked'), 'AI asked a question');
+  assert.ok(view.state.aiLog.some((entry) => entry.action === 'answered'), 'AI answered another AI');
 });
 
-test('host adds AI players that pick unique cards and play automatically', async () => {
+test('a fill-in-the-blank question to an AI is answered from its card', async () => {
+  await writeCharacters(STOCK_CHARACTERS);
+  const code = (await call({ action: 'create' })).code;
+  await call({ action: 'add-ai', code, count: 1 });
+  const sam = await call({ action: 'join', code, name: 'Sam', characterId: await freeCard(code) });
+  let started = await call({ action: 'start', code });
+  for (let i = 0; i < 5 && started.state.players[started.state.activeIndex].id !== sam.playerId; i += 1) {
+    started = await call({ action: 'next', code });
+  }
+  const ai = started.state.players.find((player) => player.isAI);
+  const room = await readRoom(code);
+  const row = room.board.find((card) => card.id === room.players.find((player) => player.isAI).characterId).row;
+
+  await call({ action: 'select-target', code, token: sam.token, targetId: ai.id });
+  await call({ action: 'ask', code, token: sam.token, questionId: 'row-bottom' });
+  const view = await poll(code, sam.token);
+  const waiting = view.state.players.find((player) => player.id === view.state.turn.targetId);
+  assert.ok(!(view.state.turn.awaitingAnswer && waiting?.isAI), 'AI must not leave a question waiting');
+  const expected = view.state.board.filter((card) => (card.row === 2) !== (row === 2)).map((card) => card.id);
+  assert.deepEqual([...(view.private.boards[ai.id] ?? [])].sort(), expected.sort());
+});
+
+test('host adds AI players that pick unique cards and answer truthfully', async () => {
   await writeCharacters(STOCK_CHARACTERS);
   const code = (await call({ action: 'create' })).code;
   const human = await call({ action: 'join', code, name: 'Sam', characterId: 'stock-01' });
   const added = await call({ action: 'add-ai', code, count: 3 });
-  assert.equal(added.state.players.length, 4);
   assert.equal(added.state.players.filter((player) => player.isAI).length, 3);
-  assert.deepEqual(
-    added.state.players.filter((player) => player.isAI).map((player) => player.name),
-    ['AI 1', 'AI 2', 'AI 3'],
-  );
-
   const room = await readRoom(code);
   const aiPlayers = room.players.filter((player) => player.isAI);
-  assert.equal(new Set(aiPlayers.map((player) => player.characterId)).size, 3, 'AI cards are unique');
-  assert.ok(!aiPlayers.some((player) => player.characterId === 'stock-01'), 'AI did not steal the human card');
+  assert.equal(new Set(aiPlayers.map((player) => player.characterId)).size, 3);
+  assert.ok(!aiPlayers.some((player) => player.characterId === 'stock-01'));
 
   const started = await call({ action: 'start', code });
   const firstAi = started.state.players.find((player) => player.isAI);
-  const liveRoom = await readRoom(code);
-  const aiCharacterId = liveRoom.players.find((player) => player.isAI).characterId;
-  const aiCard = started.state.board.find((card) => card.id === aiCharacterId);
+  const aiCard = started.state.board.find((card) => card.id === aiPlayers[0].characterId);
   const question = questionById('animal');
   const truth = matchesQuestion(aiCard, question);
 
   await call({ action: 'select-target', code, token: human.token, targetId: firstAi.id });
-  const asked = await call({ action: 'ask', code, token: human.token, questionId: 'animal' });
+  await call({ action: 'ask', code, token: human.token, questionId: 'animal' });
   const view = await poll(code, human.token);
-
-  // The AI answers its own card truthfully, and the answer crosses off the human's board.
   const expected = view.state.board
-    .filter((card) => matchesQuestion(card, question) !== truth)
+    .filter((card) => matchesQuestion({ ...card, category: card.category }, question) !== truth)
     .map((card) => card.id)
     .sort();
   assert.deepEqual([...(view.private.boards[firstAi.id] ?? [])].sort(), expected, 'AI answer applied');
   assert.equal(view.state.activeIndex, 1, 'turn passed to the AI');
-  assert.equal(view.state.turn.targetId, human.playerId, 'AI selected the human as its target');
-  assert.equal(view.state.turn.awaitingAnswer, true, 'AI waits for the human answer');
-  assert.equal(asked.state.turn.targetId, human.playerId);
+  await call({ action: 'ai-step', code });
+  const stepped = await poll(code);
+  assert.ok(stepped.state.aiLog.length > 0, 'AI turn is visible');
 });

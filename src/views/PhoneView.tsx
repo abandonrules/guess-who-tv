@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { foodById } from '../../shared/foods.js';
+import { COLORS, HOBBIES } from '../../shared/extras.js';
 import { useGame } from '../useGame';
 import { Avatar } from '../components/Avatar';
 import { Investigate } from './Investigate';
@@ -16,6 +17,8 @@ export function PhoneView({ code }: { code: string }) {
   const [roundIndex, setRoundIndex] = useState(0);
   const [cardPicks, setCardPicks] = useState<(string | null)[]>([null, null, null]);
   const [foodPicks, setFoodPicks] = useState<(string | null)[]>([null, null, null]);
+  const [favoriteColor, setFavoriteColor] = useState<string | null>(null);
+  const [hobby, setHobby] = useState<string | null>(null);
   const autoJoined = useRef(false);
   const [pickSeed] = useState(() => {
     const key = `gw:pick:${code}`;
@@ -58,6 +61,8 @@ export function PhoneView({ code }: { code: string }) {
         name,
         cardChoices: cardPicks,
         foodChoices: foodPicks,
+        favoriteColor,
+        hobby,
       });
       if (data.token) {
         localStorage.setItem(storageKey(code), data.token);
@@ -71,11 +76,11 @@ export function PhoneView({ code }: { code: string }) {
   useEffect(() => {
     if (token || autoJoined.current || joining) return;
     if (!name.trim()) return;
-    if (!cardPicks.every(Boolean) || !foodPicks.every(Boolean)) return;
+    if (!cardPicks.every(Boolean) || !foodPicks.every(Boolean) || !favoriteColor || !hobby) return;
     autoJoined.current = true;
     void join();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, joining, name, cardPicks, foodPicks]);
+  }, [token, joining, name, cardPicks, foodPicks, favoriteColor, hobby]);
 
   const shell = (children: ReactNode) => (
     <main className="phone-screen">
@@ -132,6 +137,26 @@ export function PhoneView({ code }: { code: string }) {
                 </button>
               ))}
             </div>
+            {roundIndex === 2 && (
+              <>
+                <p className="field-label">Favourite colour</p>
+                <div className="food-picker">
+                  {COLORS.map((color) => (
+                    <button key={color.id} className={`food-choice ${favoriteColor === color.id ? 'selected' : ''}`} onClick={() => setFavoriteColor(color.id)} title={color.label}>
+                      {color.emoji}
+                    </button>
+                  ))}
+                </div>
+                <p className="field-label">Hobby</p>
+                <div className="food-picker">
+                  {HOBBIES.map((entry) => (
+                    <button key={entry.id} className={`food-choice ${hobby === entry.id ? 'selected' : ''}`} onClick={() => setHobby(entry.id)} title={entry.label}>
+                      {entry.emoji}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             {roundIndex < 2 ? (
               <button
                 className="btn btn-secondary btn-xl"
@@ -143,7 +168,7 @@ export function PhoneView({ code }: { code: string }) {
             ) : (
               <button
                 className="btn btn-primary btn-xl"
-                disabled={joining || !name.trim() || !cardPicks[roundIndex] || !foodPicks[roundIndex]}
+                disabled={joining || !name.trim() || !cardPicks[roundIndex] || !foodPicks[roundIndex] || !favoriteColor || !hobby}
                 onClick={() => void join()}
               >
                 {joining ? 'Joining…' : 'Join game →'}
@@ -168,8 +193,10 @@ export function PhoneView({ code }: { code: string }) {
         <span>
           Your secret character — only you can see this.
           {mine.favoriteFood && foodById(mine.favoriteFood) && (
-            <> Favourite food: {foodById(mine.favoriteFood)?.emoji} {foodById(mine.favoriteFood)?.label}.</>
+            <> Favourite food: {foodById(mine.favoriteFood)?.emoji} {foodById(mine.favoriteFood)?.label}. </>
           )}
+          {mine.favoriteColor && <> Colour: {COLORS.find((color) => color.id === mine.favoriteColor)?.emoji}. </>}
+          {mine.hobby && <> Hobby: {HOBBIES.find((entry) => entry.id === mine.hobby)?.emoji}.</>}
         </span>
       </div>
     </div>

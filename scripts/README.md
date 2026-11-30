@@ -1,6 +1,9 @@
 # Scripts
 
 - `generate-stock.mjs` — regenerates the 31 SVG cards and `api/_stock.js`. Run with `npm run stock`.
+- `play_three.py` — controls three human players through a full game via the API. All guesses and
+  answers are public in the state log; guesses can be made at any time and food/colour/hobby
+  questions are asked as well as person questions.
 - `play_game.py` — headless full-game playtest using only the public API and stdlib Python.
   Run `python3 scripts/play_game.py --players 5`; add `--spread` to exercise the redeal path and
   `--ai 3` to let the host add three AI opponents.

@@ -1,5 +1,6 @@
 import Redis from 'ioredis';
 import { Redis as UpstashRedis } from '@upstash/redis';
+import { STOCK_CHARACTERS } from './_stock.js';
 
 // Storage adapter: an in-process Map for local dev (and single-instance deploys),
 // or Redis when credentials are present. All room state lives here so serverless
@@ -101,6 +102,10 @@ const SETTINGS_KEY = 'gw:settings';
 
 export async function readCharacters() {
   const raw = await storeGet(CHARACTERS_KEY);
+  if (raw === null) {
+    await writeCharacters(STOCK_CHARACTERS);
+    return [...STOCK_CHARACTERS];
+  }
   return raw ? JSON.parse(raw) : [];
 }
 

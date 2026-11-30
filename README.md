@@ -31,6 +31,17 @@ The TV board is three fixed rows of **7, 10 and 14** cards (31 slots). Player ca
 then unclaimed library characters; if the library is short, the remaining slots show `?`
 placeholders and a footer hint points to the admin studio. Games never deal more than 31 cards.
 
+## Starter deck
+
+A fresh database is automatically seeded with **31 original cartoon cards** (`public/stock/*.svg`)
+so the three TV rows are full from the first game:
+
+- 3 animals, 3 presidents, 15 stereotypical characters, and 10 random people/household objects.
+
+They are ordinary library characters: admins can edit, disable or delete them, and a player who
+picks one uses it as their identity. The artwork is generated locally with `npm run stock` — no
+image API or credits needed. Stock images are served as static files via `stock:NN` photo ids.
+
 ## Admin character studio
 
 Open `/?view=admin` (linked from the landing page) and enter the `ADMIN_PASSWORD`.

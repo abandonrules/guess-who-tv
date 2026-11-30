@@ -62,6 +62,19 @@ constraint.
   this by allowing decoys to be secret — nobody in the room would know the answer, so the social
   question loop breaks.
 
+### Starter deck
+
+The 31-card starter deck is generated locally by `scripts/generate-stock.mjs` (`npm run stock`):
+flat cartoon SVGs in `public/stock/01.svg … 31.svg` plus the generated `api/_stock.js` manifest.
+The paid image-generation tool ran out of credits, so local SVG generation was used instead —
+no third-party images or licensing issues. The mix is 3 animals, 3 presidents, 15 stereotypical
+characters and 10 random people/household objects.
+
+`readCharacters()` seeds the deck when the `gw:characters` key is absent; an explicitly saved
+empty array is respected, so deleting all cards does not re-seed. Stock photo ids are
+`stock:NN`, which `photoUrl()` maps to `/stock/NN.svg`; admin validation accepts those ids so
+stock cards can be edited without re-uploading an image.
+
 ### Fixed three-row board
 
 The TV renders exactly three rows of 7, 10 and 14 slots (`BOARD_ROWS` in `src/board.ts`).

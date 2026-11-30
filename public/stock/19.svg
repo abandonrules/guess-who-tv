@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400">
+<rect width="300" height="400" fill="#0f4d4d"/>
+<rect x="8" y="8" width="284" height="384" rx="10" fill="#1a6664" stroke="#0b3737" stroke-width="4"/>
+<circle cx="150" cy="190" r="128" fill="#237a77" opacity=".45"/>
+<path d="M26 400 Q42 302 150 292 Q258 302 274 400 Z" fill="#d98b9c" stroke="#102c2c" stroke-width="4"/>
+<rect x="128" y="250" width="44" height="52" rx="14" fill="#f2c7a3" stroke="#102c2c" stroke-width="3"/>
+<ellipse cx="150" cy="176" rx="82" ry="95" fill="#f2c7a3" stroke="#102c2c" stroke-width="4"/>
+<circle cx="68" cy="180" r="15" fill="#f2c7a3" stroke="#102c2c" stroke-width="3"/>
+<circle cx="232" cy="180" r="15" fill="#f2c7a3" stroke="#102c2c" stroke-width="3"/>
+<path d="M62 170 Q66 62 150 60 Q234 62 238 170 L228 300 Q210 240 210 150 Q180 116 150 116 Q120 116 90 150 Q90 240 72 300 Z" fill="#7a3f12" stroke="#102c2c" stroke-width="3"/>
+<g fill="#fff" stroke="#102c2c" stroke-width="3"><ellipse cx="120" cy="180" rx="11" ry="13"/><ellipse cx="182" cy="180" rx="11" ry="13"/></g>
+<g fill="#102c2c"><circle cx="122" cy="183" r="5"/><circle cx="184" cy="183" r="5"/></g>
+<path d="M104 156 Q120 148 136 156 M166 156 Q182 148 198 156" stroke="#102c2c" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M150 190 q-9 22 6 26" fill="none" stroke="#102c2c" stroke-width="4" stroke-linecap="round"/>
+<path d="M120 232 Q150 258 180 232" fill="none" stroke="#102c2c" stroke-width="5" stroke-linecap="round"/>
+<g fill="none" stroke="#102c2c" stroke-width="5"><circle cx="120" cy="182" r="26"/><circle cx="182" cy="182" r="26"/><path d="M146 182 h8 M94 178 l-24 -8 M206 178 l24 -8"/></g><g><circle cx="212" cy="94" r="9" fill="#f2c94c"/><ellipse cx="227" cy="94" rx="9" ry="6" fill="#e76f7f"/><ellipse cx="216.63525491562422" cy="108.2658477444273" rx="9" ry="6" fill="#e76f7f"/><ellipse cx="199.86474508437578" cy="102.8167787843871" rx="9" ry="6" fill="#e76f7f"/><ellipse cx="199.86474508437578" cy="85.1832212156129" rx="9" ry="6" fill="#e76f7f"/><ellipse cx="216.63525491562422" cy="79.7341522555727" rx="9" ry="6" fill="#e76f7f"/></g><g fill="#e76f7f"><circle cx="70" cy="330" r="11"/><circle cx="110" cy="360" r="11"/><circle cx="190" cy="350" r="11"/><circle cx="230" cy="330" r="11"/></g></svg>

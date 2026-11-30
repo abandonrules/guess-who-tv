@@ -36,6 +36,7 @@ test('admin rejects a wrong password', async () => {
 
 test('admin creates, toggles and deletes characters, and sets the background', async () => {
   await writePhoto('admin-photo', 'data:image/jpeg;base64,AAAA');
+  const before = (await call(null)).data.characters.length;
   const created = await call({
     action: 'save-character',
     name: 'Wizard',
@@ -43,21 +44,22 @@ test('admin creates, toggles and deletes characters, and sets the background', a
     photoId: 'admin-photo',
   });
   assert.equal(created.status, 200);
-  assert.equal(created.data.characters.length, 1);
-  const id = created.data.characters[0].id;
+  assert.equal(created.data.characters.length, before + 1);
+  const id = created.data.characters.find((card) => card.name === 'Wizard').id;
 
   const toggled = await call({ action: 'toggle-character', id });
-  assert.equal(toggled.data.characters[0].active, false);
+  assert.equal(toggled.data.characters.find((card) => card.id === id).active, false);
 
   const updated = await call({ action: 'save-character', id, name: 'Sorcerer', description: 'Updated', photoId: 'admin-photo' });
-  assert.equal(updated.data.characters[0].name, 'Sorcerer');
-  assert.equal(updated.data.characters[0].active, true);
+  const edited = updated.data.characters.find((card) => card.id === id);
+  assert.equal(edited.name, 'Sorcerer');
+  assert.equal(edited.active, true);
 
   const background = await call({ action: 'set-background', photoId: 'admin-photo' });
   assert.equal(background.data.backgroundPhotoId, 'admin-photo');
 
   const deleted = await call({ action: 'delete-character', id });
-  assert.equal(deleted.data.characters.length, 0);
+  assert.equal(deleted.data.characters.length, before);
 });
 
 test('admin requires a description and a real uploaded image', async () => {

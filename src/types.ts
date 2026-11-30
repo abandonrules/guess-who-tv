@@ -58,5 +58,8 @@ export interface Gallery {
   takenPhotos: { id: string; name: string; photoId: string | null }[];
 }
 
-export const photoUrl = (id: string | null): string | null =>
-  id ? `/api/photo?id=${encodeURIComponent(id)}` : null;
+export const photoUrl = (id: string | null): string | null => {
+  if (!id) return null;
+  if (id.startsWith('stock:')) return `/stock/${id.slice(6)}.svg`;
+  return `/api/photo?id=${encodeURIComponent(id)}`;
+};

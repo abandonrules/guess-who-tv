@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 process.env.ROOM_TTL_SECONDS = '1';
 process.env.PHOTO_TTL_SECONDS = '1';
 
-const { writeRoom, readRoom, writePhoto, readPhoto } = await import('./_store.js');
+const { writeRoom, readRoom, writePhoto, readPhoto, readCharacters } = await import('./_store.js');
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -17,6 +17,12 @@ test('room keys expire and a write refreshes the expiry', async () => {
   assert.ok(await readRoom('TTL1'), 'refreshed key is still alive');
   await wait(500);
   assert.equal(await readRoom('TTL1'), null, 'key expired');
+});
+
+test('an empty store seeds the 31-card stock library', async () => {
+  const characters = await readCharacters();
+  assert.equal(characters.length, 31);
+  assert.ok(characters.every((card) => card.photoId.startsWith('stock:')));
 });
 
 test('photo keys expire', async () => {

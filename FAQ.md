@@ -47,6 +47,11 @@ a unique id. Pick different names anyway so the group can ask clear questions.
 A: You know who you are. The server secretly assigns you *another player's* card, and you have to
 work out which opponent you are by asking the group yes/no questions and eliminating photos.
 
+**Q: Where do the starter characters come from?**
+A: A new database is seeded with 31 original cartoon cards: 3 animals, 3 presidents, 15 classic
+character types and 10 random people/household objects. They're editable in the admin studio —
+replace any of them with your own photos whenever you like.
+
 **Q: If I pick a library character, what name shows on the TV?**
 A: The character's name (person or animal), not your human name. Your human name stays on your
 own device. Unpicked library characters stay on the board as extra decoys.

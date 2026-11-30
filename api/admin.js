@@ -36,7 +36,8 @@ export default async function handler(req, res) {
       const description = String(body.description ?? '').trim().slice(0, 240);
       if (!description) return sendJson(res, 400, { error: 'A description is required.' });
       const photoId = String(body.photoId ?? '');
-      if (!photoId || !(await readPhoto(photoId))) {
+      const validPhoto = photoId.startsWith('stock:') || (photoId && (await readPhoto(photoId)));
+      if (!validPhoto) {
         return sendJson(res, 400, { error: 'Upload an image for the character first.' });
       }
       const name = String(body.name ?? '').trim().slice(0, 40) || `${description.slice(0, 22)}…`;
@@ -62,7 +63,9 @@ export default async function handler(req, res) {
       await writeCharacters(characters);
     } else if (body.action === 'set-background') {
       const id = body.photoId === null || body.photoId === '' ? null : String(body.photoId);
-      if (id && !(await readPhoto(id))) return sendJson(res, 400, { error: 'Background image not found.' });
+      if (id && !id.startsWith('stock:') && !(await readPhoto(id))) {
+        return sendJson(res, 400, { error: 'Background image not found.' });
+      }
       settings.backgroundPhotoId = id;
       await writeSettings(settings);
     } else {

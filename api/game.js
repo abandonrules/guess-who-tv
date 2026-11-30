@@ -102,6 +102,33 @@ export default async function handler(req, res) {
       if (!favoriteFood || takenFoods.has(favoriteFood)) {
         favoriteFood = FOODS.find((food) => !takenFoods.has(food.id))?.id ?? null;
       }
+
+      // Three-round picker: silently choose a free option from the player's three choices.
+      const cardChoices = Array.isArray(body.cardChoices) ? body.cardChoices.filter((id) => typeof id === 'string') : [];
+      if (!characterId && cardChoices.length) {
+        const library = (await readCharacters()).filter((card) => card.active !== false);
+        const claimed = new Set(room.players.map((entry) => entry.characterId).filter(Boolean));
+        const offered = cardChoices.map((id) => library.find((card) => card.id === id)).filter(Boolean);
+        const free = offered.filter((card) => !claimed.has(card.id));
+        const pool = free.length ? free : library.filter((card) => !claimed.has(card.id));
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+        if (picked) {
+          characterId = picked.id;
+          photoId = picked.photoId;
+          characterDescription = picked.description;
+          humanName = displayName;
+          displayName = picked.name;
+          traits = picked.traits ?? null;
+          category = picked.category ?? null;
+        }
+      }
+      const foodChoices = Array.isArray(body.foodChoices) ? body.foodChoices.filter((id) => typeof id === 'string') : [];
+      if (foodChoices.length) {
+        const offered = foodChoices.filter((id) => FOODS.some((food) => food.id === id));
+        const free = offered.filter((id) => !takenFoods.has(id));
+        const pool = free.length ? free : FOODS.filter((food) => !takenFoods.has(food.id)).map((food) => food.id);
+        if (pool.length) favoriteFood = pool[Math.floor(Math.random() * pool.length)];
+      }
       const joined = addPlayer(room, displayName, photoId, characterId, humanName, characterDescription, traits, category, favoriteFood);
       room.version += 1;
       await writeRoom(room);

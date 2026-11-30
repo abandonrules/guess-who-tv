@@ -1,5 +1,5 @@
 import { sendJson } from './_http.js';
-import { readRoom, readCharacters } from './_store.js';
+import { readCharacters } from './_store.js';
 import { FOODS } from '../shared/foods.js';
 
 function seededShuffle(items, seed) {
@@ -20,30 +20,32 @@ function seededShuffle(items, seed) {
   return copy;
 }
 
-// A stable random sample of five unclaimed cards and five unused foods. Taken options
-// never appear, and the seed keeps the sample from changing on every poll.
+function rounds(items, seed) {
+  const shuffled = seededShuffle(items, seed);
+  return [0, 1, 2].map((index) => shuffled.slice(index * 5, index * 5 + 5));
+}
+
+// Three rounds of five cards and five foods. Taken options may appear but are never marked;
+// the server picks a free one from the player's three choices without saying which were taken.
 export default async function handler(req, res) {
   if (req.method !== 'GET') return sendJson(res, 405, { error: 'Method not allowed.' });
 
   const url = new URL(req.url ?? '/', 'http://localhost');
-  const code = String(url.searchParams.get('code') ?? '').trim().toUpperCase();
-  const seed = url.searchParams.get('seed') ?? code ?? 'guest';
-  const room = code ? await readRoom(code) : null;
-  const claimed = new Set((room?.players ?? []).map((player) => player.characterId).filter(Boolean));
-  const usedFoods = new Set((room?.players ?? []).map((player) => player.favoriteFood).filter(Boolean));
+  const seed = url.searchParams.get('seed') ?? 'guest';
+  const characters = (await readCharacters()).filter((card) => card.active !== false);
+  const cardRounds = rounds(characters, seed).map((round) =>
+    round.map((card) => ({
+      id: card.id,
+      name: card.name,
+      description: card.description,
+      photoId: card.photoId,
+      category: card.category ?? 'person',
+      traits: card.traits ?? { glasses: false, hat: false, beard: false },
+    })),
+  );
+  const foodRounds = rounds(FOODS, `${seed}:food`).map((round) =>
+    round.map((food) => ({ id: food.id, label: food.label, emoji: food.emoji })),
+  );
 
-  const available = (await readCharacters()).filter((card) => card.active !== false && !claimed.has(card.id));
-  const characters = seededShuffle(available, seed).slice(0, 5).map((card) => ({
-    id: card.id,
-    name: card.name,
-    description: card.description,
-    photoId: card.photoId,
-    category: card.category ?? 'person',
-    traits: card.traits ?? { glasses: false, hat: false, beard: false },
-  }));
-  const foods = seededShuffle(FOODS.filter((food) => !usedFoods.has(food.id)), `${seed}:food`)
-    .slice(0, 5)
-    .map((food) => ({ id: food.id, label: food.label, emoji: food.emoji }));
-
-  return sendJson(res, 200, { characters, foods });
+  return sendJson(res, 200, { rounds: cardRounds, foodRounds });
 }

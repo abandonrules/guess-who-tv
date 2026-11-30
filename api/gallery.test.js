@@ -29,18 +29,33 @@ async function call(body) {
   return (await pending).body;
 }
 
-test('gallery offers five random unclaimed characters and five unused foods, stably', async () => {
+test('gallery offers three stable rounds of five cards and five foods', async () => {
   await writeCharacters(STOCK_CHARACTERS);
-  const code = (await call({ action: 'create' })).code;
-  await call({ action: 'join', code, name: 'Sam', characterId: 'stock-01', favoriteFood: 'pizza' });
-
-  const url = `/api/gallery?code=${code}&seed=visitor-42`;
+  const url = '/api/gallery?seed=visitor-42';
   const first = (await respond(galleryHandler, { method: 'GET', url, headers: {} })).body;
   const second = (await respond(galleryHandler, { method: 'GET', url, headers: {} })).body;
 
-  assert.equal(first.characters.length, 5);
-  assert.equal(first.foods.length, 5);
-  assert.ok(!first.characters.some((card) => card.id === 'stock-01'), 'chosen character is hidden');
-  assert.ok(!first.foods.some((food) => food.id === 'pizza'), 'chosen food is hidden');
-  assert.deepEqual(first.characters.map((card) => card.id), second.characters.map((card) => card.id), 'sample is stable per visitor');
+  assert.equal(first.rounds.length, 3);
+  assert.equal(first.foodRounds.length, 3);
+  assert.ok(first.rounds.every((round) => round.length === 5));
+  assert.ok(first.foodRounds.every((round) => round.length === 5));
+  assert.deepEqual(first, second, 'samples are stable per visitor');
+});
+
+test('joining with three picks secretly assigns a free card and food', async () => {
+  await writeCharacters(STOCK_CHARACTERS);
+  const code = (await call({ action: 'create' })).code;
+  const first = await call({
+    action: 'join', code, name: 'Sam',
+    cardChoices: ['stock-01', 'stock-02', 'stock-03'],
+    foodChoices: ['pizza', 'burger', 'sushi'],
+  });
+  assert.ok(['stock-01', 'stock-02', 'stock-03'].includes(first.private.secretCharacterId));
+  const second = await call({
+    action: 'join', code, name: 'Alex',
+    cardChoices: [first.private.secretCharacterId, 'stock-04', 'stock-05'],
+    foodChoices: [first.private.favoriteFood, 'tacos', 'noodles'],
+  });
+  assert.notEqual(second.private.secretCharacterId, first.private.secretCharacterId);
+  assert.notEqual(second.private.favoriteFood, first.private.favoriteFood);
 });

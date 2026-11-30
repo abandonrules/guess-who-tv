@@ -9,6 +9,11 @@ export const FOODS = [
   { id: 'cake', label: 'cake', emoji: '🍰' },
   { id: 'salad', label: 'salad', emoji: '🥗' },
   { id: 'apple', label: 'an apple', emoji: '🍎' },
+  { id: 'grapes', label: 'grapes', emoji: '🍇' },
+  { id: 'cheese', label: 'cheese', emoji: '🧀' },
+  { id: 'soup', label: 'soup', emoji: '🍲' },
+  { id: 'popcorn', label: 'popcorn', emoji: '🍿' },
+  { id: 'chocolate', label: 'chocolate', emoji: '🍫' },
 ];
 
 export const FOOD_QUESTIONS = FOODS.map((food) => ({
